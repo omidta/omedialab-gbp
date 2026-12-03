@@ -120,13 +120,24 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 
 | Plan | Sources | Max reviews | Monthly requests (placeholder) |
 |---|---|---|---|
-| free | places | 5 | 1,000 |
-| pro | places (business-profile in v2) | 5 / 50 | 10,000 |
-| growth | places, business-profile | 5 / 200 | 50,000 |
+| free | places (business-profile in v2) | 5 / 50 | 200 Places calls; Business Profile reads uncapped except fair use |
+| pro | places, business-profile | 5 / 50 | 3,000 Places calls |
+| growth | places, business-profile | 5 / 200 | 10,000 Places calls |
 | agency | per business, as growth | as growth | as growth |
 
+**Cost model (why the free tier is small):**
+- Each Places call that includes reviews bills at Google's Enterprise + Atmosphere SKU. Google's older published price was about US$20–25 per 1,000 calls. Check the current price list.
+- Places content can't be cached, so cost grows with every view.
+- The Business Profile API has no per-call charge, and its reviews are served from our ≤30-day store.
+- So the long-term free tier should lean on Business Profile once Google approves. Places quotas stay small and protect the margin.
+
+**Consumers should load reviews lazily**, i.e. only when the reviews section scrolls into view, or with a "Show reviews" tap. Then bounces don't cost a Google call. This goes in the contract docs for the profile app.
+
 - **Counting:** each counted request does an atomic `ADD` on a `usage` item keyed `businessId#YYYY-MM` in DynamoDB. Over the limit, the service returns the `quota_exceeded` response and makes no Google call.
-- **Spend guard:** a global daily cap on total Places calls across all businesses (config). When reached, all businesses get `unavailable`, and an alarm fires.
+- **Spend guard, two layers:**
+  1. **Google side (hard cap):** set per-day quota limits for Places API (New) in the Google Cloud console, plus a GCP budget alert. Google stops calls even if our code has a bug.
+  2. **Our side:** a global daily counter, sharded across 10 DynamoDB items so it doesn't become a hot key under load. When the summed count reaches the cap, all businesses get `unavailable` and an alarm fires.
+- **Google errors:** on 429 or 5xx from Google, retry once with jitter. Otherwise return `unavailable`.
 - **Business Profile (v2) reads** come from our ≤30-day store, not from Google per request, so they are cheap. Quotas still apply for fairness.
 
 ## Data (DynamoDB, on-demand)
@@ -139,13 +150,24 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 - **v2 `bpReviews`:**
   - keys: `businessId` (PK), `reviewId` (SK)
   - attributes: normalized review fields, `syncedAt`
-  - `expiresAt` = `syncedAt` + 29 days (TTL). Each sync rewrites or extends items it still sees and deletes ones Google no longer returns.
+  - `expiresAt` = `syncedAt` + 27 days (TTL). DynamoDB TTL deletes lazily (often within days, not instantly), so reads also filter out items past `expiresAt`. Data is never served or kept beyond Google's 30-day limit.
+  - Each sync rewrites or extends items it still sees and deletes ones Google no longer returns, so reviews deleted on Google disappear here too.
 - **v2 `bpTokens`:** `businessId`, refresh token encrypted with a KMS key, `scopes`, `status` (ok/revoked).
 
 ## Infrastructure
 
 - **Code:** AWS CDK (TypeScript). Lambdas in TypeScript on Node.js 22. One repo, one stack per environment (`dev`, `prod`).
-- **API:** API Gateway HTTP API with a custom domain (e.g. `reviews-api.omedia.co.nz`, to confirm), stage throttling, and a Lambda authorizer for `x-api-key` on internal routes.
+  - Best practice is separate AWS accounts for dev and prod under AWS Organizations.
+  - CI/CD through GitHub Actions with OIDC role assumption, so no long-lived AWS keys are stored in GitHub.
+- **API:** API Gateway HTTP API with a custom domain (e.g. `reviews-api.omedia.co.nz`, to confirm), stage throttling, and a Lambda authorizer for `x-api-key` on internal routes. The authorizer caches results for 5 minutes, so each request doesn't hit DynamoDB.
+- **Public routes:** CloudFront sits in front, with caching disabled (`CachingDisabled` policy, because Places content must not be cached) and AWS WAF attached.
+  - WAF can't attach directly to an HTTP API, which is why CloudFront is there.
+  - WAF uses a per-IP rate-based rule plus AWS managed bot and common rule sets.
+  - CloudFront also gives edge TLS and shields the origin.
+- **Cost guard:** reserved concurrency on `public-api`, so a traffic spike can't fan out into unbounded Google calls.
+- **Observability:** AWS Lambda Powertools (TypeScript) for structured logs, metrics and tracing. Every request is logged with business id, source, Google latency and status.
+- **Data protection:** DynamoDB point-in-time recovery on `businesses` and `consumers`. Each Lambda gets least-privilege IAM, with access only to the tables and parameters it needs.
+- **API contract:** an OpenAPI 3.1 spec in the repo is the source of truth. Handlers validate input (for example, the `placeId` format and `externalId` length).
 - **Places API key:** stored in SSM Parameter Store (SecureString), restricted in Google Cloud to Places API (New). Read at cold start.
 - **Lambdas:**
   - `internal-api` (registry, search, server reads)
@@ -185,8 +207,32 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 - **v2 (after Google approval):**
   - Business Profile OAuth connect
   - token storage
-  - scheduled sync with ≤30-day TTL
+  - review sync with ≤30-day TTL
   - `source: business-profile`
+
+### v2 prerequisites and approach
+
+- **OAuth consent screen must be "In production" and verified** (`business.manage` is a sensitive scope). In "Testing" mode, Google expires refresh tokens after 7 days and caps the app at 100 users. Start verification as soon as API access is granted: it needs a privacy policy, a homepage, scope justification and a demo video.
+- **Event-driven sync instead of polling everything.**
+  - Subscribe each connected account to the My Business Notifications API (v1). It publishes `NEW_REVIEW` and `UPDATED_REVIEW` events to a Google Cloud Pub/Sub topic in project `omedia-lab-saas`.
+  - A push subscription calls an authenticated endpoint on this service, which queues the change in SQS.
+  - A light daily reconcile per business still runs, to catch deletions and keep every stored item younger than 30 days.
+  - This stays well inside the default Business Profile API quota (about 300 QPM) as businesses grow.
+- **Token handling:** request only `business.manage`. Treat `invalid_grant` as revoked: mark the business disconnected, fall back to Places, and tell the consumer through `GET /v1/businesses/{id}`.
+
+## Compliance checklist (re-checked 2026-12-03)
+
+| Rule | Where it's handled |
+|---|---|
+| Places: store only `place_id`; latitude and longitude at most 30 days (we store neither) | Live fetch, `no-store`, CloudFront caching disabled, no review text in logs |
+| Places: author attribution, link to Google Maps, Google Maps logo or text, ordering note | Response carries `author.*`, `reviewUrl`, `mapsUrl`, `attribution`. The contract docs make showing them **mandatory** for every consumer |
+| Places: place IDs can change | If Google returns a different `id` or `NOT_FOUND`, update the stored `placeId` or flag the business for re-link |
+| Business Profile: ≤30-day storage, no aggregation or alteration | 27-day TTL plus read filter. Reviews are passed through unedited. No cross-business aggregates |
+| Business Profile: owner authorization | Per-business OAuth by the owner. Delete tokens and data on disconnect or `DELETE` |
+| Google: no review gating or incentives | This service offers no rating filter and no way to request reviews conditionally. The review link is the same for everyone |
+| NZ Fair Trading Act: no suppressing negative reviews | No `minRating`. All returned reviews passed through |
+| NZ Privacy Act 2020 (incl. IPP3A) | No visitor data stored. Reviewer data not stored (v1) or ≤30 days (v2). No personal data in logs. Deletion endpoint |
+| Displaying owners' reviews on their own pages through Business Profile | Matches the use case declared in our API access application. Re-check against Google's policy page when approval arrives |
 
 ## Decisions from the builder review (author's calls, open to correction)
 
