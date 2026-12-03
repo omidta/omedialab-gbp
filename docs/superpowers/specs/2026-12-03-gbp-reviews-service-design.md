@@ -287,6 +287,7 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
   - review link
   - internal and public APIs
   - CDK stack, monitoring
+- **v1.1:** engagement analytics (events endpoint, owner stats, Firehose → S3 → Athena, traffic source and Google Ads attribution). See the v1.1 section.
 - **v2 (after Google approval):**
   - Business Profile OAuth connect
   - token storage
@@ -344,6 +345,97 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
    - If the token is revoked or the first sync hasn't finished, it falls back to live Places (5 reviews) and reports `source: "places"`.
    - `connect-url` takes a `returnUrl`, which must match the consumer's allow-listed URLs. The OAuth callback redirects there with `?status=connected|failed`.
    - Fields added in v1 to avoid a migration: `businesses.allowedOrigins`, `businesses.sourcePreference` (default `auto`), `consumers.returnUrls`.
+
+## v1.1: Engagement analytics
+
+**Why:**
+- Owners need proof the page or widget works ("230 views, 41 tapped Book, 12 clicked Leave a review"), including how their Google Ads traffic performs.
+- O'Media Lab needs product data, for example which themes and layouts convert best.
+
+The approach is privacy-first and cookieless, built into this service. It adds no third-party analytics to clients' pages.
+
+### Collection
+
+- **Endpoint:** `POST /v1/public/{publicKey}/events`
+  - same CloudFront, WAF, `x-origin-verify` and `allowedOrigins` rules as the public reviews route
+  - not counted against Places quota
+  - returns 204
+  - clients send it with `navigator.sendBeacon`, batched per page
+- **Body:** `{ "events": [ { "type", "ts", "surface", "theme", "layout", "ctaType"?, "ref"?, "utm"?: { "source", "medium", "campaign" }, "gclid"?: boolean } ] }`
+  - at most 20 events and 8 KB per request
+  - `ts` within ±24 hours of server time
+  - unknown fields are rejected
+- **`surface`:** `profile` or `widget`.
+- **`type`:**
+  - `widget_loaded`
+  - `reviews_visible`
+  - `review_expanded`
+  - `review_link_clicked`
+  - `write_review_clicked`
+  - `carousel_navigated`
+  - `cta_clicked`, with `ctaType` one of `call`, `text`, `whatsapp`, `book`, `directions`, `form_submit` or `link`
+- **Server enrichment:**
+  - `businessId` and `plan`
+  - `country` and `region` from the `CloudFront-Viewer-Country` and `CloudFront-Viewer-Country-Region` headers
+  - `device` (`mobile`/`tablet`/`desktop`) from the `CloudFront-Is-*-Viewer` headers
+  - `refDomain` (domain only, never the full URL)
+  - `source` classification (below)
+  - `visitorHash`
+- **`visitorHash`** = SHA-256(`ip` + `user-agent` + `businessId` + daily salt), truncated to 16 hex chars.
+  - The client IP comes from `CloudFront-Viewer-Address`.
+  - The daily salt is random, stored in DynamoDB with a 48-hour TTL, so hashes can't be recomputed after it's gone.
+  - IP and user agent are never stored. This is the same approach as Plausible and Fathom.
+- **Bot filtering:** WAF managed rules at the edge, plus a user-agent bot pattern check in the handler. Bot events are dropped silently, still with a 204.
+
+### Traffic source classification (for owners' Google Ads tracking)
+
+| `source` | Rule (first match wins) |
+|---|---|
+| `google_ads` | `gclid` is true, or `utm_source=google` with `utm_medium` in `cpc`, `ppc`, `paid` |
+| `paid_social` | `utm_medium` in `paid_social`, `paidsocial`, `cpm` |
+| `social` | `utm_source` or `refDomain` is Instagram, Facebook, TikTok, LinkedIn, X, Threads or Pinterest |
+| `search` | `refDomain` is a Google, Bing, DuckDuckGo or Yahoo search domain |
+| `email` | `utm_medium=email` |
+| `referral` | Any other `refDomain` |
+| `direct` | None of the above |
+
+- **gclid storage:** v1.1 stores only whether a `gclid` was present, not the id itself.
+- **Sending conversions back to Google Ads:** sending leads with their `gclid` to the owner's Google Ads account (offline conversions / enhanced conversions for leads) is a later feature. It needs owner Google Ads OAuth, a developer token and a privacy notice.
+- **Loading the owner's own Google tag:** loading the owner's Google Ads or GA4 tag with Consent Mode v2 belongs to the profile page repo, not this one.
+- **Website widget:** it also does `dataLayer.push({ event: 'omedia_<type>', … })` so owners' Google Tag Manager can use widget clicks as conversions. The contract is documented in `docs/consumers.md`.
+
+### Storage and analysis
+
+1. **Owner stats (DynamoDB `stats`):**
+   - one item per `businessId#YYYY-MM-DD`
+   - counters `{type}` and `{type}#{source}` (with `cta_clicked#{ctaType}`)
+   - each batch is aggregated in memory and written as **one** `UpdateItem` with `ADD`
+   - TTL 25 months
+   - read through internal `GET /v1/businesses/{businessId}/stats?from=YYYY-MM-DD&to=YYYY-MM-DD`, at most 92 days per request, scope `businesses:read`
+2. **Product analytics (S3 via Firehose):**
+   - Lambda sends enriched events with `PutRecordBatch` to an Amazon Data Firehose stream
+   - the stream converts to Parquet using an AWS Glue table schema and writes to S3 under `events/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/`, with a 5-minute or 64 MB buffer
+   - the Glue table uses **partition projection**, so no crawlers are needed
+   - an Athena workgroup has a 1 GB per-query scan limit, with saved queries for: conversion by theme and layout, `write_review_clicked` rate by business category, CTA mix by source, and Google Ads visits → CTA conversion
+   - unique visitors are counted in Athena only (`count(distinct visitorHash)` per day)
+3. **Retention:** S3 lifecycle deletes raw events after 13 months, and stats expire after 25 months. The bucket is encrypted (SSE-S3), blocks public access, and enforces TLS.
+
+### Privacy and policy
+
+- No cookies, no local storage, no IP or full user agent stored, no review text or reviewer names (Places terms).
+- Measurement is aggregate only. Events are never linked to a person or to a specific Google review, so there's no drift towards the incentive tracking Google bans.
+- Owners' privacy notices should mention anonymous usage statistics. A template line goes in `docs/consumers.md`.
+- **Later, when Business Profile is connected (v2):** `NEW_REVIEW` notifications allow an aggregate "write-review clicks → new reviews this month" figure per business.
+
+### Cost (rough, USD per month, Sydney list prices; verify in the AWS Pricing Calculator)
+
+| Scale | Events/month | Estimate |
+|---|---|---|
+| 50 businesses × 1k views | 150k | under $1 |
+| 500 × 2k | 3M | about $10 |
+| 5,000 × 2k | 30M | about $90 (about $50 with larger batches or hourly stats roll-ups) |
+
+That works out to about 1–2 US cents per business per month. Dashboards: owner stats show in the profile app, and internal analysis uses Athena with either QuickSight (about $24 per author per month) or a free Grafana or Metabase.
 
 ## Open items for Omid
 

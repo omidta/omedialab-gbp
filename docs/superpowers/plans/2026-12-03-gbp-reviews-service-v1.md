@@ -446,6 +446,130 @@ tests/** mirrors src/** and infra/**
 
 ---
 
+## v1.1: Engagement analytics (Tasks 11–13)
+
+Spec section: "v1.1: Engagement analytics". These tasks start after Task 10 is merged.
+
+**Extra Global Constraints for v1.1:**
+- No cookies. Never store IP, full user agent, full referrer URL, review text or reviewer names. The `gclid` is stored only as a boolean.
+- At most 20 events and 8 KB per request. `ts` must be within ±24 hours of server time. Events are not counted against Places quota.
+- Events return 204, including for dropped bot traffic.
+
+**Extra Review Focus for v1.1** (each line's test lives in the named task):
+1. **A replayed or oversized batch, or events with future timestamps:** 400, and nothing is written. Covered in Task 12.
+2. **The same visitor on two different days:** produces different `visitorHash` values, because the salt rotates daily. Covered in Task 11.
+3. **A referrer with a query string carrying personal data** (e.g. `?email=`): only the domain is kept. Covered in Task 11.
+
+### Task 11: Event domain logic (validation, source, visitor hash, bots)
+
+**Files:**
+- Create: `src/analytics/types.ts`, `src/analytics/validate.ts`, `src/analytics/source.ts`, `src/analytics/visitor.ts`, `src/analytics/bots.ts`
+- Test: `tests/analytics/validate.test.ts`, `tests/analytics/source.test.ts`, `tests/analytics/visitor.test.ts`, `tests/analytics/bots.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type EventType = 'widget_loaded'|'reviews_visible'|'review_expanded'|'review_link_clicked'|'write_review_clicked'|'carousel_navigated'|'cta_clicked'`
+  - `type CtaType = 'call'|'text'|'whatsapp'|'book'|'directions'|'form_submit'|'link'`
+  - `type TrafficSource = 'google_ads'|'paid_social'|'social'|'search'|'email'|'referral'|'direct'`
+  - `parseEventBatch(body: string, now: Date): ClientEvent[]`: a zod strict schema per the spec. Throws `InvalidEventsError` for more than 20 events, more than 8192 bytes, unknown fields, `ts` beyond ±24 hours, or `cta_clicked` without `ctaType`.
+  - `refDomain(ref?: string): string|null`: lowercased host only, with `www.` stripped.
+  - `classifySource(e: {utm?, gclid?: boolean}, refDomain: string|null): TrafficSource`: rules in the spec table, first match wins.
+  - `visitorHash(ip: string, ua: string, businessId: string, salt: string): string`: SHA-256 hex, first 16 chars.
+  - `isBot(ua: string): boolean`: regex `/bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit/i`.
+  - `type EnrichedEvent = ClientEvent & { businessId; plan; country: string|null; region: string|null; device: 'mobile'|'tablet'|'desktop'|null; refDomain: string|null; source: TrafficSource; visitorHash: string; receivedAt: string }`, with `ref` and the raw `utm` removed except `utm.campaign`.
+
+- [ ] **Step 1: Write failing tests.**
+  - **Validation:** 21 events rejected, an 8193-byte body rejected, `ts` 25 hours ahead rejected, extra field rejected, `cta_clicked` without `ctaType` rejected, a valid batch of 3 accepted.
+  - **`refDomain`:** `'https://www.Instagram.com/p/x?email=a@b.c'` gives `'instagram.com'` (**Review Focus v1.1-3**).
+  - **Source classification:**
+    - `{gclid:true}` gives `google_ads`
+    - `{utm:{source:'google',medium:'cpc'}}` gives `google_ads`
+    - ref `instagram.com` gives `social`
+    - ref `google.co.nz` with no UTM gives `search`
+    - `{utm:{medium:'email'}}` gives `email`
+    - ref `example.com` gives `referral`
+    - nothing gives `direct`
+  - **`visitorHash`:** same inputs give the same 16-hex output; a different salt gives a different output (**Review Focus v1.1-2**).
+  - **`isBot`:** `Googlebot` → true, a Chrome UA → false.
+- [ ] **Step 2:** Run `npx vitest run tests/analytics`. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the same command. Expected: PASS.
+- [ ] **Step 5:** Commit: `feat: add analytics event validation and enrichment helpers`.
+
+### Task 12: Events endpoint, owner stats and Firehose delivery
+
+**Files:**
+- Create: `src/data/stats.ts`, `src/data/salts.ts`, `src/analytics/firehose.ts`, `src/handlers/eventsApi.ts`
+- Modify: `src/handlers/internalApi.ts` (add the stats route), `openapi/openapi.yaml`, `docs/consumers.md` (sendBeacon example, the `dataLayer` contract `omedia_<type>`, a privacy-notice template line)
+- Test: `tests/data/stats.test.ts`, `tests/data/salts.test.ts`, `tests/handlers/eventsApi.test.ts`, `tests/handlers/internalApi.stats.test.ts`
+
+**Interfaces:**
+- Consumes: Task 11; `getByPublicKey`, the origin-verify check and `allowedOrigins` logic from Task 7. Extract the shared check into `src/http/publicGuards.ts` as `checkPublicRequest(event, business): {ok:true}|{ok:false; status:403; code}` and reuse it in `publicApi.ts`.
+- Produces:
+  - `getDailySalt(day: string): Promise<string>`: reads `salt#{day}`. If missing, conditionally puts 32 random bytes in hex with `expiresAt` = now + 48 hours, then re-reads on condition failure. Cached in memory per day.
+  - `addDailyStats(businessId: string, day: string, counts: Record<string, number>): Promise<void>`: **one** `UpdateItem` with `ADD` for every counter, plus `expiresAt` = now + 25 months. Keys are `{type}`, `{type}#{source}` and `cta_clicked#{ctaType}`.
+  - `getStats(businessId: string, from: string, to: string): Promise<Array<{day: string; counts: Record<string,number>}>>`: `Query` on `pk` between dates. The table is keyed `pk = businessId`, `sk = YYYY-MM-DD`.
+  - `sendToFirehose(events: EnrichedEvent[]): Promise<void>`: `PutRecordBatch` to env `EVENTS_STREAM_NAME`, newline-delimited JSON. Failed records are retried once and then dropped with a metric `EventsDropped`.
+  - `eventsApi.handler(event: APIGatewayProxyEventV2)`: route `POST /v1/public/{publicKey}/events`. Order: guards → unknown key 404 → bot check (204, no writes) → parse (400 on error) → enrich → `addDailyStats` + `sendToFirehose` in parallel → 204.
+  - Internal `GET /v1/businesses/{id}/stats?from&to`, scope `businesses:read`, at most 92 days, otherwise 400.
+
+- [ ] **Step 1: Write failing tests.**
+  - A valid batch of 3 events gives 204, exactly one `UpdateCommand` with counters `widget_loaded:1, cta_clicked:1, cta_clicked#call:1, widget_loaded#google_ads:1` (fixture-driven), and one `PutRecordBatchCommand` with 3 records.
+  - No record contains the keys `ip`, `userAgent` or `ref`.
+  - A bot UA gives 204 with no writes.
+  - An invalid batch gives 400 with no writes (**Review Focus v1.1-1**).
+  - A missing `x-origin-verify` header gives 403 with no writes.
+  - The salt is created once per day under concurrency: one conditional put fails, then a re-read.
+  - The stats route returns days in order, and 93 days gives 400.
+  - `openapi.test.ts` still passes with the new routes.
+- [ ] **Step 2:** Run `npx vitest run tests/data tests/handlers tests/openapi.test.ts`. Expected: FAIL on the new tests.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the same command. Expected: PASS.
+- [ ] **Step 5:** Commit: `feat: add events endpoint, owner stats and Firehose delivery`.
+
+### Task 13: Analytics infrastructure
+
+**Files:**
+- Modify: `infra/lib/service-stack.ts`, `infra/config/{dev,prod}.json`
+- Create: `infra/lib/analytics.ts` (construct), `infra/athena/saved-queries/*.sql`
+- Test: `tests/infra/analytics.test.ts`
+
+**Interfaces:**
+- Consumes: `eventsApi` handler (Task 12), the CloudFront distribution and HTTP API (Task 8).
+- Produces the following resources:
+  - **DynamoDB tables:** `stats` (`pk` string, `sk` string, TTL `expiresAt`, on-demand, PITR) and `salts` (`pk` string, TTL `expiresAt`).
+  - **Lambda:** `eventsApi` `NodejsFunction` (nodejs24.x, arm64), with grants for the `stats` and `salts` tables, `firehose:PutRecordBatch` on the stream only, and reading the origin-verify secret.
+  - **Route:** `POST /v1/public/{publicKey}/events`, with no authorizer.
+  - **CloudFront:** the existing `/v1/public/*` behavior switches to a custom origin request policy that forwards all viewer query strings and headers except `Host`, plus `CloudFront-Viewer-Country`, `CloudFront-Viewer-Country-Region`, `CloudFront-Viewer-Address`, `CloudFront-Is-Mobile-Viewer`, `CloudFront-Is-Tablet-Viewer` and `CloudFront-Is-Desktop-Viewer`. Caching stays disabled.
+  - **S3 bucket `events`:** SSE-S3, `BlockPublicAccess.BLOCK_ALL`, `enforceSSL: true`, lifecycle expiry 395 days, server access logs to a `logs` bucket (created here, or reused if Task 8 already made one; cdk-nag requires it).
+  - **Glue:** database `gbp_analytics`, table `events`. Columns match `EnrichedEvent`. Partition keys `year`, `month`, `day` (strings), with partition projection enabled: `projection.year.range` `2026,2100`, `month` `01..12`, `day` `01..31`, and the storage location template matching the Firehose prefix.
+  - **Firehose stream** `gbp-events` (DirectPut):
+    - S3 destination with prefix `events/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/` and error prefix `errors/!{firehose:error-output-type}/`
+    - buffering 300 seconds or 64 MB
+    - data format conversion: OpenX JSON SerDe input, Parquet output, schema from the Glue table
+  - **Athena workgroup** `gbp-analytics`: `BytesScannedCutoffPerQuery` 1073741824, results in the `events` bucket under `athena-results/`, enforced configuration.
+  - **Saved queries** (`CfnNamedQuery`), loaded from `infra/athena/saved-queries/`: `conversion_by_theme.sql`, `write_review_rate_by_business.sql`, `cta_mix_by_source.sql`, `google_ads_funnel.sql`, `daily_unique_visitors.sql`.
+
+- [ ] **Step 1: Write failing tests** with `Template.fromStack`. Assert:
+  - the Firehose stream has `DataFormatConversionConfiguration.Enabled: true`, a `ParquetSerDe` output and the prefix exactly as above
+  - the Glue table has `projection.enabled: 'true'`
+  - the Athena workgroup has `BytesScannedCutoffPerQuery: 1073741824`
+  - the bucket has a lifecycle rule `ExpirationInDays: 395` and public access blocked
+  - the `eventsApi` Lambda runtime is `nodejs24.x`
+  - the origin request policy includes header `CloudFront-Viewer-Country`
+  - no IAM statement grants `firehose:*`
+  - `cdk-nag` reports no unsuppressed errors
+- [ ] **Step 2:** Run `npx vitest run tests/infra`. Expected: FAIL.
+- [ ] **Step 3:** Implement the construct and the SQL files.
+- [ ] **Step 4:** Run `npx vitest run tests/infra && npx cdk synth -c env=dev`, then deploy to dev.
+  - Send 3 test events with `curl -X POST https://<dev-domain>/v1/public/<pk>/events` (valid body).
+  - Wait about 6 minutes.
+  - Run `daily_unique_visitors.sql` in the Athena workgroup.
+  - Expected: 204 from curl, and Athena returns 1 row for today.
+- [ ] **Step 5:** Commit: `feat: add analytics infrastructure (stats, Firehose, Glue, Athena)`.
+
+---
+
 ## Out of scope for this plan (v2, after Google approval)
 
 Business Profile OAuth connect, `bpTokens`/`bpReviews` tables, Pub/Sub webhook, reconcile scheduler and the `business-profile` source. The v1 data model already reserves `allowedOrigins`, `sourcePreference` and `consumers.returnUrls` so v2 needs no migration.
