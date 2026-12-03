@@ -156,7 +156,7 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 
 ## Infrastructure
 
-- **Code:** AWS CDK (TypeScript). Lambdas in TypeScript on Node.js 22. One repo, one stack per environment (`dev`, `prod`).
+- **Code:** AWS CDK (TypeScript). Lambdas in TypeScript on Node.js 24 (see Cloud implementation). One repo, one stack per environment (`dev`, `prod`).
   - Best practice is separate AWS accounts for dev and prod under AWS Organizations.
   - CI/CD through GitHub Actions with OIDC role assumption, so no long-lived AWS keys are stored in GitHub.
 - **API:** API Gateway HTTP API with a custom domain (e.g. `reviews-api.omedia.co.nz`, to confirm), stage throttling, and a Lambda authorizer for `x-api-key` on internal routes. The authorizer caches results for 5 minutes, so each request doesn't hit DynamoDB.
@@ -168,7 +168,7 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 - **Observability:** AWS Lambda Powertools (TypeScript) for structured logs, metrics and tracing. Every request is logged with business id, source, Google latency and status.
 - **Data protection:** DynamoDB point-in-time recovery on `businesses` and `consumers`. Each Lambda gets least-privilege IAM, with access only to the tables and parameters it needs.
 - **API contract:** an OpenAPI 3.1 spec in the repo is the source of truth. Handlers validate input (for example, the `placeId` format and `externalId` length).
-- **Places API key:** stored in SSM Parameter Store (SecureString), restricted in Google Cloud to Places API (New). Read at cold start.
+- **Google credentials:** Workload Identity Federation with short-lived tokens. Fallback is a restricted API key in Secrets Manager (see Cloud implementation).
 - **Lambdas:**
   - `internal-api` (registry, search, server reads)
   - `public-api` (public reads, review link)
@@ -179,6 +179,89 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
   - alarms on Google error rate and on the daily spend cap
   - AWS Budgets alert
   - Google Cloud budget alert on the GCP project
+
+## Cloud implementation (vendor guidance checked 2026-12-03)
+
+### Google Cloud
+
+**Projects**
+
+| Project | Purpose | APIs enabled |
+|---|---|---|
+| `omedia-lab-saas` (exists) | Production for all O'Media widgets and products. Holds the Business Profile approval and the OAuth consent screen | Places API (New); v2: Google My Business API (v4, reviews), My Business Account Management API, My Business Business Information API, My Business Notifications API, Cloud Pub/Sub |
+| `omedia-lab-saas-dev` (new) | Development and testing, Places only, low daily quota | Places API (New) |
+
+- **One production project, not one per widget.** Since March 2025, Maps Platform free usage is a monthly threshold per SKU, and usage is aggregated across all projects on the same billing account for pricing. Extra projects don't add free calls.
+  - Business Profile API access and OAuth verification are granted per project, so splitting would repeat both.
+  - A separate project is only warranted for a product under a different brand, because the project's brand appears on the Google sign-in screen.
+- **Free usage:** about 1,000 free Enterprise-SKU calls a month (Place Details with reviews) across the billing account.
+
+**Authentication from AWS to Google, with no long-lived keys (Google's recommended approach)**
+- **Workload Identity Federation:**
+  - Pool `aws-omedia`, with an AWS provider for the prod AWS account.
+  - An attribute condition allows only the reviews Lambda execution role (`assumed-role/<role-name>`).
+  - The pool can impersonate service account `places-caller@omedia-lab-saas.iam.gserviceaccount.com`. That account holds only `roles/serviceusage.serviceUsageConsumer`.
+- **Calls to Places:** the Lambda uses `google-auth-library` external-account credentials with an AWS credential supplier to get a short-lived access token (`cloud-platform` scope). It calls Places API (New) with `Authorization: Bearer …` and `X-Goog-User-Project: omedia-lab-saas`.
+  - Access tokens (about 1 hour) are kept in Lambda memory until shortly before expiry. These are credentials, not Places content.
+- **Spike first:** Places API (New) documents OAuth support, but Google gives no production service-account example for Places, so build task 1 validates this.
+- **Fallback, if the spike fails:** an API key restricted to Places API (New), stored in AWS Secrets Manager and rotated every 90 days.
+  - Google also recommends an application restriction (by IP). Lambda has no fixed IP without a NAT gateway (about US$35+/month), so the fallback relies on the API restriction, secret storage, rotation and the Google-side quota cap. This trade-off is accepted.
+  - The dev project always uses a restricted key, for simplicity.
+
+**Quota and budget guards**
+- **Per-day quota limits** in the console on Places API (New): Place Details and Text Search, separately per project. This is the hard stop.
+- **Cloud Billing budget alerts** at 50/90/100% of a monthly amount. Budget alerts notify only; they don't stop billing, which is why the quota caps above exist.
+
+**OAuth for Business Profile (v2)**
+- **Client:** OAuth client type "Web application", with an authorized redirect URI of `https://<api-domain>/v1/oauth/google/callback`.
+- **Consent screen:**
+  - user type External, brand "O'Media Lab"
+  - privacy policy and homepage on `omedia.co.nz`
+  - **publishing status In production, and verified**, because `business.manage` is sensitive. In Testing, refresh tokens expire after 7 days and the app is capped at 100 users.
+- **Authorization request:** `access_type=offline`, `include_granted_scopes=true`, `prompt=consent` on the first connect, a `state` parameter bound to the business plus a one-time nonce, and PKCE. Request only `business.manage`.
+- **Tokens:**
+  - Refresh tokens are encrypted at rest (KMS) and never logged.
+  - Google limits refresh tokens per client-user pair, and older ones stop working when it's exceeded, so we keep one token per business and replace it on reconnect.
+  - `invalid_grant` means revoked.
+
+**Pub/Sub for review notifications (v2)**
+- **Topic:** `gbp-review-events` in `omedia-lab-saas`. Grant `roles/pubsub.publisher` to `mybusiness-api-pubsub@system.gserviceaccount.com`. Call `accounts.updateNotificationSetting` with `NEW_REVIEW` and `UPDATED_REVIEW` for each connected account.
+- **Push subscription:**
+  - target `https://<api-domain>/v1/webhooks/gbp`
+  - authentication by OIDC token from service account `pubsub-pusher@…`, with audience set to the endpoint URL
+  - exponential retry, and a dead-letter topic after 10 attempts
+- **Endpoint checks:** the JWT signature (Google certs, cached), `iss` = `accounts.google.com`, `aud` = endpoint URL, `email` = the pusher service account, and `email_verified` = true. It then enqueues to SQS and returns 204.
+
+### AWS
+
+- **Accounts and region:**
+  - separate `dev` and `prod` accounts under AWS Organizations
+  - region ap-southeast-2 (Sydney)
+  - the CloudFront certificate in us-east-1, as CloudFront requires
+- **Lambda:**
+  - runtime **Node.js 24** (`nodejs24.x`, supported until April 2028; `nodejs22.x` is deprecated 30 May 2027), arm64 (Graviton)
+  - ES modules, async handlers only (Node.js 24 drops callback handlers)
+  - **Powertools for AWS Lambda (TypeScript) v2:** Logger, Metrics, Tracer, Parameters (secrets), Idempotency (on `POST /v1/businesses` and the webhook)
+- **API Gateway HTTP API:**
+  - **Internal routes:** Lambda authorizer (simple responses, 300-second result cache) checks `x-api-key` against hashed keys and scopes.
+  - **Public routes:** reached only through **CloudFront** (caching disabled) with **AWS WAF** attached, because WAF doesn't attach to HTTP APIs. CloudFront adds a secret `x-origin-verify` header, and the public handler rejects requests without it. The header value lives in Secrets Manager and is rotated.
+  - **WAF rules:** per-IP rate-based rule, AWS Managed Rules core rule set, known bad inputs, IP reputation list.
+- **DynamoDB:**
+  - on-demand capacity, TTL where noted
+  - point-in-time recovery and deletion protection on `businesses`, `consumers` and `bpTokens`
+  - a customer-managed KMS key for `bpTokens`
+- **Secrets:** AWS Secrets Manager holds the origin-verify value, the OAuth client secret (v2) and the fallback Places key, with rotation. Lambdas read them through the Powertools Parameters cache.
+- **Async work (v2):**
+  - EventBridge Scheduler runs the daily reconcile
+  - an SQS queue with a DLQ feeds the `bp-sync` Lambda, with limited concurrency to respect the Business Profile API quota
+- **Cost and safety:**
+  - reserved concurrency on `public-api`
+  - AWS Budgets alerts
+  - a CloudWatch alarm on Places call count against the daily cap, plus alarms on 5xx and Google error rate
+- **Infrastructure code and CI/CD:**
+  - AWS CDK v2 (TypeScript) with **cdk-nag** (AwsSolutions pack) running at synth, with justified suppressions only
+  - GitHub Actions deploys with **OIDC** role assumption, restricted to this repo and protected branches, so no AWS keys are stored in GitHub
+  - cost-allocation tags on every resource (`app=gbp-reviews`, `env`)
 
 ## Security and privacy
 
