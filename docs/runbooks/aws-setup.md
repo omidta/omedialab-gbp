@@ -93,3 +93,75 @@ In the repo settings:
 ## 7. Rotating or revoking access
 
 Deleting the role, or editing the `sub` in its trust policy, cuts GitHub off immediately. There is no key to rotate.
+
+## 8. Organisation, tagging and cost tracking
+
+### Account structure
+
+Keep one AWS account per environment, grouped in Organizations so policies and billing are managed once:
+
+```
+Root
+└── OU: O'Media Lab
+    ├── OU: Workloads-Prod   → omedia-gbp-prod
+    └── OU: Workloads-Dev    → omedia-gbp-dev
+```
+
+Put future products (profile app, widget) in the same OUs, in their own accounts. Enable consolidated billing and name the accounts `omedia-<product>-<env>`.
+
+### Tag standard (applied by CDK, do not edit by hand)
+
+Every resource the stacks create gets these tags from `infra/lib/tags.ts`:
+
+| Key | Value | Why |
+|---|---|---|
+| `app` | `gbp-reviews` | Cost reports, Resource Groups, IAM conditions |
+| `env` | `dev` or `prod` | Separate spend and access by environment |
+| `owner` | `omedia` (config `owner`) | Who to ask |
+| `managed-by` | `cdk` | Signals "change the code, not the console" |
+| `repo` | `omidta/omedialab-gbp` | Where the code lives |
+| `component` | `edge` (us-east-1) or `service` (ap-southeast-2) | Which stack |
+
+Keys are lower-case and fixed. To add a product, reuse the same keys with a new `app` value so one cost report covers everything.
+
+### Resource Groups
+
+Each stack creates a Resource Group named `gbp-reviews-<env>` built from the `app` and `env` tags. Groups are regional, so there is one in `ap-southeast-2` (the service) and one in `us-east-1` (certificate and WAF). In the console: Resource Groups & Tag Editor → Saved resource groups.
+
+CloudFront and Route 53 are global and show up in the `ap-southeast-2` group only if the console lists global resources; find them through the Tag Editor with `app = gbp-reviews`.
+
+### Cost allocation tags (one-time, manual, per account)
+
+Tags only appear in cost reports after they are activated, and activation cannot be done from CDK:
+
+1. Sign in to the management account and open **Billing and Cost Management → Cost allocation tags**.
+2. Activate the user-defined tags `app`, `env`, `owner` and `component`. (Wait up to 24 hours after the first deploy for them to appear in the list.)
+3. In **Cost Explorer**, group by tag `app`, then `env`, to see this service's spend. Save it as a report.
+
+The stack's monthly budget is account-wide. If the accounts later hold several products, change it to a tag-filtered budget (`app = gbp-reviews`) once the tag is active.
+
+### Tag policy (recommended, in the management account)
+
+A tag policy stops the keys drifting (`Env`, `environment`, `Dev`). Attach it to the two Workloads OUs:
+
+```json
+{
+  "tags": {
+    "app":  { "tag_key": { "@@assign": "app" },  "enforced_for": { "@@assign": ["ec2:*"] } },
+    "env":  {
+      "tag_key": { "@@assign": "env" },
+      "tag_value": { "@@assign": ["dev", "prod"] }
+    },
+    "managed-by": { "tag_key": { "@@assign": "managed-by" } }
+  }
+}
+```
+
+Tag policies report non-compliance; they do not block creation. Review **Tag policies → Compliance** monthly.
+
+### Naming
+
+- Secrets: `gbp-reviews/<env>/<name>`.
+- Resource Groups and the budget: `gbp-reviews-<env>`.
+- CloudFormation stacks: `GbpEdge-<env>` and `GbpService-<env>`.
+- Let CDK generate the names of tables, roles and functions: fixed names block replacement deploys.

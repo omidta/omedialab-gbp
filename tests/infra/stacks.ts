@@ -6,6 +6,7 @@ import { AwsSolutionsChecks } from 'cdk-nag';
 import { EdgeStack } from '../../infra/lib/edge-stack.js';
 import { ServiceStack } from '../../infra/lib/service-stack.js';
 import type { EnvConfig } from '../../infra/lib/config.js';
+import { applyStandardTags } from '../../infra/lib/tags.js';
 
 export const testConfig: EnvConfig = {
   envName: 'test',
@@ -38,6 +39,7 @@ export function buildStacks(config: EnvConfig = testConfig) {
     webAclArn: edge.webAclArn,
   });
   service.addStackDependency(edge);
+  applyStandardTags(app, config, { edge, service });
   Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
   return { app, edge, service };
 }

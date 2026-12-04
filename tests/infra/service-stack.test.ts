@@ -94,6 +94,53 @@ describe('IAM', () => {
   });
 });
 
+describe('Tagging and grouping', () => {
+  const standard = [
+    { Key: 'app', Value: 'gbp-reviews' },
+    { Key: 'env', Value: 'test' },
+    { Key: 'owner', Value: 'omedia' },
+    { Key: 'managed-by', Value: 'cdk' },
+    { Key: 'repo', Value: 'omidta/omedialab-gbp' },
+    { Key: 'component', Value: 'service' },
+  ];
+
+  // CloudFormation lists tags alphabetically and Match.arrayWith is order-sensitive.
+  const sortedStandard = [...standard].sort((a, b) => a.Key.localeCompare(b.Key));
+
+  it.each(['AWS::Lambda::Function', 'AWS::DynamoDB::Table', 'AWS::SecretsManager::Secret', 'AWS::SNS::Topic'])(
+    '%s carries the standard tags',
+    (type) => {
+      const resources = Object.values(template.findResources(type));
+      expect(resources.length).toBeGreaterThan(0);
+      for (const r of resources.filter((x) => x.Properties?.Tags)) {
+        expect(r.Properties.Tags).toEqual(expect.arrayContaining(standard));
+      }
+      expect(resources.some((r) => r.Properties?.Tags)).toBe(true);
+    },
+  );
+
+  it('CloudFront and log groups are tagged too', () => {
+    template.hasResourceProperties('AWS::CloudFront::Distribution', { Tags: Match.arrayWith(sortedStandard) });
+    template.hasResourceProperties('AWS::Logs::LogGroup', { Tags: Match.arrayWith(sortedStandard) });
+  });
+
+  it('has a Resource Group that collects everything tagged for this app and env', () => {
+    template.hasResourceProperties('AWS::ResourceGroups::Group', {
+      Name: 'gbp-reviews-test',
+      ResourceQuery: {
+        Type: 'TAG_FILTERS_1_0',
+        Query: {
+          ResourceTypeFilters: ['AWS::AllSupported'],
+          TagFilters: [
+            { Key: 'app', Values: ['gbp-reviews'] },
+            { Key: 'env', Values: ['test'] },
+          ],
+        },
+      },
+    });
+  });
+});
+
 describe('Public Lambda least privilege', () => {
   it('cannot create or delete businesses', () => {
     const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>

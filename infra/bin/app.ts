@@ -1,8 +1,9 @@
-import { App, Tags, Validations } from 'aws-cdk-lib';
+import { App, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { loadConfig } from '../lib/config.js';
 import { EdgeStack } from '../lib/edge-stack.js';
 import { ServiceStack } from '../lib/service-stack.js';
+import { applyStandardTags } from '../lib/tags.js';
 
 const app = new App();
 const envName = (app.node.tryGetContext('env') as string | undefined) ?? 'dev';
@@ -22,6 +23,5 @@ const service = new ServiceStack(app, `GbpService-${envName}`, {
 });
 service.addStackDependency(edge);
 
-Tags.of(app).add('app', 'gbp-reviews');
-Tags.of(app).add('env', envName);
+applyStandardTags(app, config, { edge, service });
 Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
