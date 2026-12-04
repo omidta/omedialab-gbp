@@ -273,7 +273,10 @@ async function build(): Promise<Handler> {
 }
 
 export const handler = async (event: Event): Promise<APIGatewayProxyStructuredResultV2> => {
-  app ??= build();
+  app ??= build().catch((err: unknown) => {
+    app = undefined; // do not cache a failed cold start
+    throw err;
+  });
   try {
     return await (await app)(event);
   } finally {

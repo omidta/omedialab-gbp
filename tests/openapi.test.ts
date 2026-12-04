@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_ROUTES } from '../src/handlers/internalApi.js';
+import { PUBLIC_ROUTES } from '../src/handlers/publicApi.js';
 
 const spec = parse(readFileSync(new URL('../openapi/openapi.yaml', import.meta.url), 'utf8')) as {
   openapi: string;
@@ -20,7 +21,7 @@ describe('openapi.yaml', () => {
     expect(spec.openapi).toMatch(/^3\.1/);
   });
 
-  it('documents exactly the internal routes in the router table', () => {
-    expect(documented((p) => !p.startsWith('/v1/public/'))).toEqual([...INTERNAL_ROUTES].sort());
+  it('documents exactly the routes in the router tables, and nothing else', () => {
+    expect(documented(() => true)).toEqual([...INTERNAL_ROUTES, ...PUBLIC_ROUTES].sort());
   });
 });
