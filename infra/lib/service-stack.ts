@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { Duration, Fn, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import { AccessLogFormat } from 'aws-cdk-lib/aws-apigateway';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as authorizers from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
@@ -383,5 +383,11 @@ export class ServiceStack extends Stack {
       ],
     });
     void stage;
+
+    // Values the Google Cloud setup runbook needs (docs/runbooks/google-cloud-setup.md).
+    new CfnOutput(this, 'InternalRoleName', { value: internal.role.roleName });
+    new CfnOutput(this, 'PublicRoleName', { value: publicFn.role.roleName });
+    new CfnOutput(this, 'ApiEndpoint', { value: api.apiEndpoint });
+    new CfnOutput(this, 'DistributionDomainName', { value: distribution.distributionDomainName });
   }
 }

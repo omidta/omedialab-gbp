@@ -209,6 +209,14 @@ describe('Monitoring and cost', () => {
   });
 });
 
+describe('Outputs for the Google Cloud setup runbook', () => {
+  it('exports the Lambda role names that Workload Identity Federation must trust', () => {
+    template.hasOutput('InternalRoleName', {});
+    template.hasOutput('PublicRoleName', {});
+    template.hasOutput('ApiEndpoint', {});
+  });
+});
+
 describe('cdk-nag', () => {
   it('has no unsuppressed AwsSolutions errors', () => {
     const errors = annotations.findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
