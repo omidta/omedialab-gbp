@@ -22,7 +22,9 @@ concurrency:
 
 jobs:
   deploy-dev:
-    if: github.event_name == 'push' || github.event.inputs.environment == 'dev'
+    # Skipped (not failed) until the AWS role exists: set the repo variable AWS_DEPLOY_ROLE_DEV
+    # as described in docs/runbooks/aws-setup.md section 5.
+    if: (github.event_name == 'push' || github.event.inputs.environment == 'dev') && vars.AWS_DEPLOY_ROLE_DEV != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

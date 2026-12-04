@@ -81,7 +81,7 @@ In the repo settings:
 
 ## 6. How deploys behave
 
-- Push to `main`: CI runs, then `deploy.yml` deploys **dev**.
+- Push to `main`: CI runs, then `deploy.yml` deploys **dev**. Until the repo variable `AWS_DEPLOY_ROLE_DEV` is set (section 5), the dev job is skipped rather than failing.
 - Prod: run the **Deploy** workflow manually, choose `prod`, then approve it in GitHub.
 - CDK's default approval level is kept. A change that broadens IAM permissions (including the very first deploy, which creates all the roles) stops the job because CI has no terminal to confirm in. Deploy those by hand after reading `cdk diff`:
 
