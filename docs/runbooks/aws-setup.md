@@ -7,7 +7,7 @@ Region for the service: `ap-southeast-2`. The CloudFront certificate and the Clo
 ## 1. Accounts
 
 1. In AWS Organizations, create two member accounts: `omedia-saas-dev` and `omedia-saas-prd` (emails `saas-dev@omedia.co.nz` and `saas-prd@omedia.co.nz`). They are shared by all O'Media SaaS products, so each product's resources are told apart by the `app` tag.
-2. The account ids are already in `infra/config/dev.json` (`074109576808`) and `prod.json` (`477192333456`). Put the 12-digit account ids into `infra/config/dev.json` and `infra/config/prod.json` (`account`).
+2. The account ids are already in `infra/config/dev.json` (`074109576808`) and `prod.json` (`477192333456`). For a new account, set its 12-digit id in `account`.
 3. Put the Route 53 hosted zone id for `omedia.co.nz` into `hostedZoneId`, and confirm the final API domain in `domainName` (the design still lists `reviews-api.omedia.co.nz` as an example to confirm). The hosted zone must be reachable from the account that deploys, either by living in it or by delegating a subdomain to it.
 4. Put a monitored mailbox into `alertEmail`.
 
