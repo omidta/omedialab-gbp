@@ -25,6 +25,7 @@ import { INTERNAL_ROUTES } from '../../src/handlers/internalApi.js';
 import { PUBLIC_ROUTES } from '../../src/handlers/publicApi.js';
 import type { EnvConfig } from './config.js';
 import { acknowledge } from './nag.js';
+import { addResourceGroup } from './tags.js';
 
 export interface ServiceStackProps extends StackProps {
   config: EnvConfig;
@@ -389,6 +390,8 @@ export class ServiceStack extends Stack {
       ],
     });
     void stage;
+
+    addResourceGroup(this, config);
 
     // Values the Google Cloud setup runbook needs (docs/runbooks/google-cloud-setup.md).
     new CfnOutput(this, 'InternalRoleName', { value: internal.role.roleName });

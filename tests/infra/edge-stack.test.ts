@@ -50,6 +50,17 @@ describe('EdgeStack (us-east-1)', () => {
     }
   });
 
+  it('is tagged component=edge and has its own Resource Group (groups are regional)', () => {
+    template.hasResourceProperties('AWS::WAFv2::WebACL', {
+      Tags: Match.arrayWith([
+        { Key: 'app', Value: 'gbp-reviews' },
+        { Key: 'component', Value: 'edge' },
+        { Key: 'managed-by', Value: 'cdk' },
+      ]),
+    });
+    template.hasResourceProperties('AWS::ResourceGroups::Group', { Name: 'gbp-reviews-test' });
+  });
+
   it('has no unsuppressed cdk-nag errors', () => {
     // cdk-nag 3 reports through CDK's policy validation: any unacknowledged finding makes synth throw.
     expect(() => app.synth()).not.toThrow();

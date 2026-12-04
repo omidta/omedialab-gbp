@@ -4,6 +4,7 @@ import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import type { Construct } from 'constructs';
 import type { EnvConfig } from './config.js';
+import { addResourceGroup } from './tags.js';
 
 export interface EdgeStackProps extends StackProps {
   config: EnvConfig;
@@ -71,5 +72,6 @@ export class EdgeStack extends Stack {
       ],
     });
     this.webAclArn = acl.attrArn;
+    addResourceGroup(this, config);
   }
 }
