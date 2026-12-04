@@ -1,0 +1,50 @@
+{
+  "id": "ChIJN1t_tDeuEmsRUsoyG83frY4",
+  "displayName": { "text": "Harbour Plumbing Ltd", "languageCode": "en" },
+  "rating": 4.7,
+  "userRatingCount": 132,
+  "googleMapsUri": "https://maps.google.com/?cid=1234567890123456789",
+  "reviews": [
+    {
+      "name": "places/ChIJN1t_tDeuEmsRUsoyG83frY4/reviews/ChdDSUhNMG9nS0VJQ0FnSUN",
+      "relativePublishTimeDescription": "a month ago",
+      "rating": 5,
+      "text": { "text": "Fast, tidy and fair price. Highly recommend.", "languageCode": "en" },
+      "originalText": { "text": "Fast, tidy and fair price. Highly recommend.", "languageCode": "en" },
+      "authorAttribution": {
+        "displayName": "Aroha Ngata",
+        "uri": "https://www.google.com/maps/contrib/100000000000000000001/reviews",
+        "photoUri": "https://lh3.googleusercontent.com/a-/photo1=s128-c0x00000000-cc-rp-mo"
+      },
+      "publishTime": "2026-11-02T08:15:30.123456Z",
+      "flagContentUri": "https://www.google.com/local/review/rap/report?postId=abc1",
+      "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sabc1"
+    },
+    {
+      "name": "places/ChIJN1t_tDeuEmsRUsoyG83frY4/reviews/ChZDSUhNMG9nS0VJQ0FnSURi",
+      "relativePublishTimeDescription": "3 months ago",
+      "rating": 4,
+      "text": { "text": "Very good service, would use again.", "languageCode": "en" },
+      "originalText": { "text": "Très bon service, je recommande.", "languageCode": "fr" },
+      "authorAttribution": {
+        "displayName": "Jean Dupont",
+        "uri": "https://www.google.com/maps/contrib/100000000000000000002/reviews",
+        "photoUri": "https://lh3.googleusercontent.com/a-/photo2=s128-c0x00000000-cc-rp-mo"
+      },
+      "publishTime": "2026-09-14T21:00:00Z",
+      "flagContentUri": "https://www.google.com/local/review/rap/report?postId=abc2",
+      "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sabc2"
+    },
+    {
+      "name": "places/ChIJN1t_tDeuEmsRUsoyG83frY4/reviews/ChZDSUhNMG9nS0VJQ0FnSUNx",
+      "relativePublishTimeDescription": "5 months ago",
+      "rating": 3,
+      "authorAttribution": {
+        "displayName": "A Google User",
+        "uri": "https://www.google.com/maps/contrib/100000000000000000003/reviews"
+      },
+      "publishTime": "2026-07-01T00:00:00Z",
+      "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sabc3"
+    }
+  ]
+}

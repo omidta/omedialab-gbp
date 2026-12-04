@@ -1,0 +1,256 @@
+openapi: 3.1.0
+info:
+  title: GBP Reviews Service
+  version: 1.0.0
+  description: >
+    Registers businesses by Google place_id and serves their Google reviews in one normalized shape.
+    Internal routes need an `x-api-key`. Public routes are reached through CloudFront only.
+servers:
+  - url: https://{apiId}.execute-api.ap-southeast-2.amazonaws.com
+    description: Internal API (the ApiEndpoint stack output). Public routes are served from https://reviews-api.omedia.co.nz
+    variables:
+      apiId: { default: replace-with-api-id }
+security:
+  - apiKey: []
+paths:
+  /v1/places/search:
+    get:
+      operationId: searchPlaces
+      summary: Find a business's place_id (counted against a daily per-consumer cap)
+      description: "Scope: places:search"
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 120 } }
+        - { name: near, in: query, required: false, schema: { type: string, maxLength: 120 } }
+      responses:
+        "200":
+          description: Candidates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/PlaceCandidate" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { description: Daily search limit reached (code search_limit), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: Google unavailable (code upstream_unavailable), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /v1/businesses:
+    post:
+      operationId: createBusiness
+      summary: Register a business. Idempotent on (consumer, externalId)
+      description: >
+        Scope: businesses:create. Plans other than free need businesses:billing or admin.
+        A repeated call returns the existing business unchanged (200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBusiness" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Business" } } } }
+        "200": { description: Already existed, content: { application/json: { schema: { $ref: "#/components/schemas/Business" } } } }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    get:
+      operationId: findBusinessByExternalId
+      summary: Look up a business by externalId
+      description: >
+        Scope: businesses:read. Searches the caller's own consumer. Billing and admin keys may pass
+        consumerId to search another consumer.
+      parameters:
+        - { name: externalId, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }
+        - { name: consumerId, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: The business, content: { application/json: { schema: { $ref: "#/components/schemas/Business" } } } }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/businesses/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getBusiness
+      summary: Get a business with this month's usage
+      description: "Scope: businesses:read"
+      responses:
+        "200":
+          description: The business
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Business" }
+                  - type: object
+                    required: [usage]
+                    properties:
+                      usage:
+                        type: object
+                        required: [month, placesCalls, limit]
+                        properties:
+                          month: { type: string, examples: ["2026-12"] }
+                          placesCalls: { type: integer }
+                          limit: { type: integer }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateBusiness
+      summary: Change plan, status, placeId or allowedOrigins
+      description: >
+        plan and status need businesses:billing or admin. placeId and allowedOrigins need
+        businesses:create. A new placeId on a needs_relink business reactivates it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PatchBusiness" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Business" } } } }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteBusiness
+      summary: Delete a business
+      description: "Scope: admin"
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/businesses/{id}/rotate-public-key:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: rotatePublicKey
+      summary: Replace the business's public key
+      description: "Scope: businesses:create"
+      responses:
+        "200":
+          description: The new key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publicKey]
+                properties:
+                  publicKey: { type: string, pattern: "^pk_[A-Za-z0-9]{24}$" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/businesses/{id}/reviews:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getBusinessReviews
+      summary: Live reviews for server-side rendering
+      description: >
+        Scope: businesses:read. Always HTTP 200 with a status field; non-ok statuses carry no
+        reviews and do not count against quota.
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema: { $ref: "../schema/reviews-response.schema.json" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/public/{publicKey}/reviews:
+    parameters:
+      - { name: publicKey, in: path, required: true, schema: { type: string, pattern: "^pk_[A-Za-z0-9]{24}$" } }
+    get:
+      operationId: getPublicReviews
+      summary: Live reviews for browsers (reached through CloudFront only)
+      description: >
+        No API key. Always `Cache-Control: no-store`. Non-ok statuses are HTTP 200 with
+        `reviews: []` and `reviewLink` set; they do not count against quota. Unknown or deleted keys
+        return 404. A business with allowedOrigins rejects other Origins with 403 origin_not_allowed.
+      security: []
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema: { $ref: "../schema/reviews-response.schema.json" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/public/{publicKey}/review-link:
+    parameters:
+      - { name: publicKey, in: path, required: true, schema: { type: string, pattern: "^pk_[A-Za-z0-9]{24}$" } }
+    get:
+      operationId: getPublicReviewLink
+      summary: The "Leave us a review" URL. Makes no Google call and is not counted
+      security: []
+      responses:
+        "200":
+          description: The URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: x-api-key }
+  responses:
+    InvalidRequest: { description: Validation failed (code invalid_request), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Missing scope (code forbidden or plan_forbidden), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Unknown, or belongs to another consumer (code not_found), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+    PlaceCandidate:
+      type: object
+      required: [placeId, name, address]
+      properties:
+        placeId: { type: string }
+        name: { type: string }
+        address: { type: string }
+    Plan: { type: string, enum: [free, pro, growth, agency] }
+    CreateBusiness:
+      type: object
+      additionalProperties: false
+      required: [placeId, externalId]
+      properties:
+        placeId: { type: string, pattern: "^[A-Za-z0-9_-]{10,300}$" }
+        externalId: { type: string, minLength: 1, maxLength: 128 }
+        plan: { $ref: "#/components/schemas/Plan" }
+    PatchBusiness:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        plan: { $ref: "#/components/schemas/Plan" }
+        status: { type: string, enum: [active, suspended, needs_relink] }
+        placeId: { type: string, pattern: "^[A-Za-z0-9_-]{10,300}$" }
+        allowedOrigins:
+          type: array
+          maxItems: 10
+          items: { type: string, pattern: "^https://" }
+    Business:
+      type: object
+      required: [businessId, publicKey, consumerId, externalId, placeId, plan, status, sourcePreference, createdAt, updatedAt]
+      properties:
+        businessId: { type: string }
+        publicKey: { type: string }
+        consumerId: { type: string }
+        externalId: { type: string }
+        placeId: { type: string }
+        plan: { $ref: "#/components/schemas/Plan" }
+        status: { type: string, enum: [active, suspended, needs_relink] }
+        allowedOrigins: { type: array, items: { type: string } }
+        sourcePreference: { type: string, enum: [auto] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

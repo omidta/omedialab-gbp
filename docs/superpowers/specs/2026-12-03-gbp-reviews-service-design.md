@@ -204,6 +204,7 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
 - **Calls to Places:** the Lambda uses `google-auth-library` external-account credentials with an AWS credential supplier to get a short-lived access token (`cloud-platform` scope). It calls Places API (New) with `Authorization: Bearer …` and `X-Goog-User-Project: omedia-lab-saas`.
   - Access tokens (about 1 hour) are kept in Lambda memory until shortly before expiry. These are credentials, not Places content.
 - **Spike first:** Places API (New) documents OAuth support, but Google gives no production service-account example for Places, so build task 1 validates this.
+  - **Spike status (2026-12-04): not run yet.** It needs a deployed dev stack and real Google projects. Steps are in `docs/runbooks/google-cloud-setup.md`. Until the result is recorded here, `googleAuthMode` stays `apiKey` in both `infra/config` files.
 - **Fallback, if the spike fails:** an API key restricted to Places API (New), stored in AWS Secrets Manager and rotated every 90 days.
   - Google also recommends an application restriction (by IP). Lambda has no fixed IP without a NAT gateway (about US$35+/month), so the fallback relies on the API restriction, secret storage, rotation and the Google-side quota cap. This trade-off is accepted.
   - The dev project always uses a restricted key, for simplicity.

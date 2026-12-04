@@ -1,0 +1,6 @@
+{
+  "free":   { "placesMaxReviews": 5, "bpMaxReviews": 50,  "monthlyPlacesCalls": 200 },
+  "pro":    { "placesMaxReviews": 5, "bpMaxReviews": 50,  "monthlyPlacesCalls": 3000 },
+  "growth": { "placesMaxReviews": 5, "bpMaxReviews": 200, "monthlyPlacesCalls": 10000 },
+  "agency": { "placesMaxReviews": 5, "bpMaxReviews": 200, "monthlyPlacesCalls": 10000 }
+}

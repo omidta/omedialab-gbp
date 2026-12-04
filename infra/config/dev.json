@@ -1,0 +1,13 @@
+{
+  "account": "000000000000",
+  "domainName": "reviews-api-dev.omedia.co.nz",
+  "hostedZoneName": "omedia.co.nz",
+  "hostedZoneId": "Z00000000000000000000",
+  "dailyPlacesCap": 200,
+  "googleAuthMode": "apiKey",
+  "gcpQuotaProject": "omedia-lab-saas-dev",
+  "publicApiReservedConcurrency": 10,
+  "wafRateLimitPer5Min": 100,
+  "alertEmail": "alerts@omedia.co.nz",
+  "monthlyBudgetUsd": 20
+}

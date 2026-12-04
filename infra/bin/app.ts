@@ -1,0 +1,27 @@
+import { App, Aspects, Tags } from 'aws-cdk-lib';
+import { AwsSolutionsChecks } from 'cdk-nag';
+import { loadConfig } from '../lib/config.js';
+import { EdgeStack } from '../lib/edge-stack.js';
+import { ServiceStack } from '../lib/service-stack.js';
+
+const app = new App();
+const envName = (app.node.tryGetContext('env') as string | undefined) ?? 'dev';
+const config = loadConfig(envName);
+
+const edge = new EdgeStack(app, `GbpEdge-${envName}`, {
+  env: { account: config.account, region: 'us-east-1' },
+  crossRegionReferences: true,
+  config,
+});
+const service = new ServiceStack(app, `GbpService-${envName}`, {
+  env: { account: config.account, region: 'ap-southeast-2' },
+  crossRegionReferences: true,
+  config,
+  certificate: edge.certificate,
+  webAclArn: edge.webAclArn,
+});
+service.addStackDependency(edge);
+
+Tags.of(app).add('app', 'gbp-reviews');
+Tags.of(app).add('env', envName);
+Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
