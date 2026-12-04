@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gbp.omedialab.co.nz/schema/reviews-response.schema.json",
+  "title": "ReviewsResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "source", "business", "reviews", "attribution", "reviewLink", "fetchedAt"],
+  "properties": {
+    "status": { "enum": ["ok", "quota_exceeded", "unavailable", "suspended"] },
+    "source": { "const": "places" },
+    "business": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "rating", "ratingCount", "mapsUrl"],
+          "properties": {
+            "name": { "type": "string" },
+            "rating": { "type": ["number", "null"] },
+            "ratingCount": { "type": "integer", "minimum": 0 },
+            "mapsUrl": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "reviews": { "type": "array", "items": { "$ref": "#/$defs/review" } },
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "ordering"],
+      "properties": {
+        "provider": { "const": "Google" },
+        "ordering": { "type": "string" }
+      }
+    },
+    "reviewLink": { "type": "string", "format": "uri" },
+    "fetchedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "author", "rating", "text", "originalText", "language",
+        "publishedAt", "relativeTime", "reviewUrl", "flagUrl"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "author": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "photoUrl", "profileUrl"],
+          "properties": {
+            "name": { "type": "string" },
+            "photoUrl": { "type": ["string", "null"] },
+            "profileUrl": { "type": ["string", "null"] }
+          }
+        },
+        "rating": { "type": "number", "minimum": 0, "maximum": 5 },
+        "text": { "type": "string" },
+        "originalText": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "publishedAt": { "type": ["string", "null"], "format": "date-time" },
+        "relativeTime": { "type": ["string", "null"] },
+        "reviewUrl": { "type": ["string", "null"] },
+        "flagUrl": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
