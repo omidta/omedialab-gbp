@@ -1,14 +1,16 @@
-import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
+import type { App } from 'aws-cdk-lib';
+import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildStacks } from './stacks.js';
 
 let template: Template;
-let annotations: Annotations;
+let app: App;
 
 beforeAll(() => {
-  const { edge } = buildStacks();
+  const stacks = buildStacks();
+  app = stacks.app;
+  const edge = stacks.edge;
   template = Template.fromStack(edge);
-  annotations = Annotations.fromStack(edge);
 }, 120_000);
 
 describe('EdgeStack (us-east-1)', () => {
@@ -49,7 +51,7 @@ describe('EdgeStack (us-east-1)', () => {
   });
 
   it('has no unsuppressed cdk-nag errors', () => {
-    const errors = annotations.findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    expect(errors.map((e) => `${e.id}: ${String(e.entry.data).slice(0, 140)}`)).toEqual([]);
+    // cdk-nag 3 reports through CDK's policy validation: any unacknowledged finding makes synth throw.
+    expect(() => app.synth()).not.toThrow();
   });
 });

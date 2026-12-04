@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { App, Aspects } from 'aws-cdk-lib';
+import { App, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { EdgeStack } from '../../infra/lib/edge-stack.js';
 import { ServiceStack } from '../../infra/lib/service-stack.js';
@@ -38,6 +38,6 @@ export function buildStacks(config: EnvConfig = testConfig) {
     webAclArn: edge.webAclArn,
   });
   service.addStackDependency(edge);
-  Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
   return { app, edge, service };
 }

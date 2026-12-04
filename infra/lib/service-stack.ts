@@ -20,11 +20,11 @@ import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
-import { NagSuppressions } from 'cdk-nag';
 import type { Construct } from 'constructs';
 import { INTERNAL_ROUTES } from '../../src/handlers/internalApi.js';
 import { PUBLIC_ROUTES } from '../../src/handlers/publicApi.js';
 import type { EnvConfig } from './config.js';
+import { acknowledge } from './nag.js';
 
 export interface ServiceStackProps extends StackProps {
   config: EnvConfig;
@@ -69,7 +69,7 @@ export class ServiceStack extends Stack {
       timeToLiveAttribute: 'expiresAt',
       removalPolicy: RemovalPolicy.DESTROY,
     });
-    NagSuppressions.addResourceSuppressions(usage, [
+    acknowledge(usage, [
       {
         id: 'AwsSolutions-DDB3',
         reason:
@@ -100,7 +100,7 @@ export class ServiceStack extends Stack {
         'A Google API key cannot be rotated by Secrets Manager without a custom Lambda that calls the Google API Keys API. Rotation is a manual 90-day runbook step.',
       ],
     ] as const) {
-      if (secret) NagSuppressions.addResourceSuppressions(secret, [{ id: 'AwsSolutions-SMG4', reason: why }]);
+      if (secret) acknowledge(secret, [{ id: 'AwsSolutions-SMG4', reason: why }]);
     }
 
     // ---- Lambdas ----
@@ -156,7 +156,7 @@ export class ServiceStack extends Stack {
         },
         ...opts,
       });
-      NagSuppressions.addResourceSuppressions(fn, [
+      acknowledge(fn, [
         {
           id: 'AwsSolutions-L1',
           reason:
@@ -246,7 +246,7 @@ export class ServiceStack extends Stack {
     for (const key of INTERNAL_ROUTES) addRoute(key, internalIntegration, lambdaAuthorizer);
     for (const key of PUBLIC_ROUTES) addRoute(key, publicIntegration);
 
-    NagSuppressions.addResourceSuppressions(
+    acknowledge(
       api,
       [
         {
@@ -255,7 +255,6 @@ export class ServiceStack extends Stack {
             'The /v1/public/* routes are intentionally unauthenticated (browsers call them). They are reachable only through CloudFront (x-origin-verify secret checked first in the Lambda), are rate limited by WAF, throttled at the stage, and capped by reserved concurrency and per-business quotas.',
         },
       ],
-      true,
     );
 
     // ---- CloudFront (public routes only) ----
@@ -301,7 +300,7 @@ export class ServiceStack extends Stack {
         },
       },
     });
-    NagSuppressions.addResourceSuppressions(distribution, [
+    acknowledge(distribution, [
       {
         id: 'AwsSolutions-CFR1',
         reason: 'Public global service: NZ businesses\' customers browse from anywhere, so geo restriction would break pages for travellers.',
@@ -324,7 +323,7 @@ export class ServiceStack extends Stack {
     // ---- Alarms and budget ----
     const alertTopic = new sns.Topic(this, 'Alerts', { enforceSSL: true });
     alertTopic.addSubscription(new subs.EmailSubscription(config.alertEmail));
-    NagSuppressions.addResourceSuppressions(alertTopic, [
+    acknowledge(alertTopic, [
       {
         id: 'AwsSolutions-SNS2',
         reason:
