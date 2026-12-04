@@ -1,6 +1,6 @@
 # Integrating with the GBP reviews service
 
-For developers of apps that show a business's Google reviews: the profile page app, the website widget, and any later consumer. Base URL: `https://gbp.omedialab.co.nz` (dev has its own domain).
+For developers of apps that show a business's Google reviews: the profile page app, the website widget, and any later consumer. Base URL: `https://reviews-api.omedia.co.nz` (domain still to be confirmed; dev has its own).
 
 ## Two ways to get reviews
 
@@ -34,7 +34,7 @@ const target = document.querySelector('#reviews');
 new IntersectionObserver(async (entries, obs) => {
   if (!entries[0].isIntersecting) return;
   obs.disconnect();
-  const res = await fetch(`https://gbp.omedialab.co.nz/v1/public/${PUBLIC_KEY}/reviews`);
+  const res = await fetch(`https://reviews-api.omedia.co.nz/v1/public/${PUBLIC_KEY}/reviews`);
   render(await res.json());
 }).observe(target);
 ```
