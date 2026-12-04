@@ -1,4 +1,4 @@
-import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, tableName } from './client.js';
 
 export const SCOPES = [
@@ -53,4 +53,9 @@ export async function putConsumer(input: {
       ConditionExpression: 'attribute_not_exists(pk)',
     }),
   );
+}
+
+/** Revokes an API key. The authorizer caches lookups for up to 5 minutes, so it can stay usable that long. */
+export async function deleteConsumerByKeyHash(hash: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: table(), Key: { pk: hash } }));
 }

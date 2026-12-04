@@ -8,7 +8,13 @@ describe('googleAuthFromEnv', () => {
       { GOOGLE_AUTH_MODE: 'apiKey', PLACES_API_KEY_SECRET_ARN: 'arn:secret' },
       secret,
     );
-    expect(cfg).toEqual({ mode: 'apiKey', apiKey: 'key-from-secret' });
+    expect(cfg.mode).toBe('apiKey');
+    // The key is resolved per use (Powertools caches it for 5 minutes), never frozen at cold start.
+    expect(secret).not.toHaveBeenCalled();
+    const key = (cfg as { apiKey: () => Promise<string> }).apiKey;
+    expect(await key()).toBe('key-from-secret');
+    await key();
+    expect(secret).toHaveBeenCalledTimes(2);
     expect(secret).toHaveBeenCalledWith('arn:secret');
   });
 

@@ -6,7 +6,10 @@ info:
     Registers businesses by Google place_id and serves their Google reviews in one normalized shape.
     Internal routes need an `x-api-key`. Public routes are reached through CloudFront only.
 servers:
-  - url: https://reviews-api.omedia.co.nz
+  - url: https://{apiId}.execute-api.ap-southeast-2.amazonaws.com
+    description: Internal API (the ApiEndpoint stack output). Public routes are served from https://reviews-api.omedia.co.nz
+    variables:
+      apiId: { default: replace-with-api-id }
 security:
   - apiKey: []
 paths:

@@ -1,6 +1,9 @@
 # Integrating with the GBP reviews service
 
-For developers of apps that show a business's Google reviews: the profile page app, the website widget, and any later consumer. Base URL: `https://reviews-api.omedia.co.nz` (domain still to be confirmed; dev has its own).
+For developers of apps that show a business's Google reviews: the profile page app, the website widget, and any later consumer. There are two base URLs:
+
+- **Public (browsers):** `https://reviews-api.omedia.co.nz` (domain still to be confirmed; dev has its own). Serves only `/v1/public/*`, through CloudFront and the firewall. Everything else there returns 404 on purpose.
+- **Internal (servers with an `x-api-key`):** the HTTP API's own URL, the `ApiEndpoint` output of the `GbpService-<env>` CloudFormation stack (`https://<id>.execute-api.ap-southeast-2.amazonaws.com`). The profile app and the billing website call this one.
 
 ## Two ways to get reviews
 

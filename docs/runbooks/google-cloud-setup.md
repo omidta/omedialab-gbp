@@ -18,6 +18,15 @@ export AWS_ACCOUNT_ID=111111111111      # the matching AWS account (dev or prod)
 export PN=$(gcloud projects describe $P --format='value(projectNumber)')   # after the project exists
 ```
 
+## 0. Lambda concurrency quota (each new AWS account, before the first deploy)
+
+The public Lambda reserves concurrent executions (`publicApiReservedConcurrency`). A brand-new AWS account can start with a regional Lambda concurrency quota of only 10, and Lambda will not let a reservation push unreserved concurrency below 10, so the first deploy fails. Check and, if needed, request an increase:
+
+```bash
+aws lambda get-account-settings --region ap-southeast-2 --query 'AccountLimit.ConcurrentExecutions'
+aws service-quotas request-service-quota-increase --service-code lambda --quota-code L-B99A9384   --desired-value 1000 --region ap-southeast-2
+```
+
 ## 1. Dev project (once)
 
 ```bash
@@ -137,17 +146,21 @@ KEY_NAME=$(gcloud services api-keys list --project=$P --filter="displayName=gbp-
 gcloud services api-keys get-key-string $KEY_NAME --project=$P --format='value(keyString)'
 ```
 
-Store it in the secret CDK created (never in git, never in chat):
-
-```bash
-aws secretsmanager put-secret-value --region ap-southeast-2 \
-  --secret-id gbp-reviews/$ENV/places-api-key --secret-string '<paste key>'
-```
-
-Deploy and mint the first admin key:
+Deploy first, because the deploy creates the secret (until the key is stored it holds a generated placeholder, and Google calls fail with `unavailable`):
 
 ```bash
 npx cdk deploy -c env=dev --all
+```
+
+Then store the key in the secret CDK created (never in git, never in chat):
+
+```bash
+aws secretsmanager put-secret-value --region ap-southeast-2   --secret-id gbp-reviews/$ENV/places-api-key --secret-string '<paste key>'
+```
+
+Mint the first admin key:
+
+```bash
 CONSUMERS_TABLE=<table name from the console> npx tsx scripts/create-consumer.ts --name admin --scopes admin
 ```
 
@@ -155,15 +168,26 @@ The key is printed once. Store it in a password manager.
 
 ## 8. Rotation procedures
 
-**Places API key (every 90 days, `apiKey` mode only):** create a new key as in section 7, `put-secret-value` it, wait 5 minutes (Lambdas cache the secret for 5 minutes), then delete the old key with `gcloud services api-keys delete`.
+**Places API key (every 90 days, `apiKey` mode only):** create a new key as in section 7 and `put-secret-value` it. The Lambdas re-read the secret at least every 5 minutes (no restart needed). Wait 10 minutes, then delete the old key with `gcloud services api-keys delete`.
 
-**`origin-verify` secret (on suspected leak, or yearly):** CloudFront bakes this header into its config at deploy time, so the secret and CloudFront must change together:
+**A consumer's API key (profile app, billing website):** mint the replacement **with the same consumer id**, otherwise the app loses its businesses (they belong to the consumer id):
 
-1. In the AWS console, update the secret `gbp-reviews/<env>/origin-verify` to a new random 48-character value.
-2. Immediately run `npx cdk deploy -c env=<env> --all` to push the new header to CloudFront.
-3. Between steps 1 and 2 the public routes return 403 for a few minutes. Do it off-peak.
+```bash
+npx tsx scripts/create-consumer.ts --name <name> --scopes <scopes> --consumer-id <existing consumerId>
+# hand the new key to the app, then revoke the old one:
+npx tsx scripts/create-consumer.ts --revoke <old key>
+```
 
-This is why the secret has no automatic rotation in the stack.
+The authorizer caches lookups for 5 minutes, so a revoked key can keep working that long.
+
+**`origin-verify` secret (on suspected leak, or yearly):** CloudFront reads this value only when its distribution resource changes in a deploy, so the secret and CloudFront must change together:
+
+1. In `infra/config/<env>.json`, raise `originHeaderRevision` by one (it is `1` when absent). This changes the distribution, which is what makes CloudFormation re-read the secret.
+2. In the AWS console, update the secret `gbp-reviews/<env>/origin-verify` to a new random 48-character value.
+3. Immediately run `npx cdk deploy -c env=<env> --all`.
+4. Between steps 2 and 3 the public routes return 403 for a few minutes. Do it off-peak.
+
+This is why the secret has no automatic rotation in the stack. Redeploying without bumping `originHeaderRevision` does **not** update CloudFront.
 
 ## 9. Spike: does Places accept the federated OAuth token?
 

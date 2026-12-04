@@ -42,6 +42,7 @@ export async function getReviewsForBusiness(
 
   const plan = getPlan(b.plan);
   if (!(await deps.usage.tryConsumeBusinessCall(b.businessId, plan.monthlyPlacesCalls, month))) {
+    deps.metrics?.addMetric('QuotaExceeded', COUNT, 1);
     return emptyResponse('quota_exceeded', b.placeId, now);
   }
 
@@ -51,6 +52,7 @@ export async function getReviewsForBusiness(
   } catch (err) {
     await deps.usage.refundBusinessCall(b.businessId, month);
     if (err instanceof PlaceNotFoundError) {
+      deps.metrics?.addMetric('PlaceNeedsRelink', COUNT, 1);
       await deps.businesses.updateBusiness(b.businessId, { status: 'needs_relink' });
       return emptyResponse('unavailable', b.placeId, now);
     }

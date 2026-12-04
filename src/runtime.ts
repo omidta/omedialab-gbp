@@ -28,7 +28,8 @@ export async function googleAuthFromEnv(
     };
   }
   if (mode === 'apiKey') {
-    return { mode: 'apiKey', apiKey: await secret(required(env, 'PLACES_API_KEY_SECRET_ARN')) };
+    const arn = required(env, 'PLACES_API_KEY_SECRET_ARN');
+    return { mode: 'apiKey', apiKey: () => secret(arn) };
   }
   throw new Error(`Unknown GOOGLE_AUTH_MODE: ${mode}`);
 }

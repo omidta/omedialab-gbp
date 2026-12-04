@@ -42,8 +42,9 @@ function makeApp(business: Business | null = biz) {
     placesToNormalized({ id: b.placeId, displayName: { text: 'N' }, googleMapsUri: 'https://m' }, b.placeId, new Date()),
   );
   const getOriginSecret = vi.fn(async () => SECRET);
-  const deps: PublicDeps = { getByPublicKey, getReviews, getOriginSecret };
-  return { handler: createPublicHandler(deps), getByPublicKey, getReviews, getOriginSecret };
+  const logRequest = vi.fn();
+  const deps: PublicDeps = { getByPublicKey, getReviews, getOriginSecret, logRequest };
+  return { handler: createPublicHandler(deps), getByPublicKey, getReviews, getOriginSecret, logRequest };
 }
 
 type Res = { statusCode: number; body?: string; headers?: Record<string, string> };
@@ -153,6 +154,20 @@ describe('GET /v1/public/{publicKey}/reviews', () => {
   it('unknown route → 404; wrong method → 404', async () => {
     expect((await run(app.handler, ev(`/v1/public/${PK}/other`))).statusCode).toBe(404);
     expect((await run(app.handler, ev(`/v1/public/${PK}/reviews`, { 'x-origin-verify': SECRET }, 'POST'))).statusCode).toBe(404);
+  });
+});
+
+describe('request logging', () => {
+  it('logs business id, route and result status, never review content', async () => {
+    app.getReviews.mockImplementation(async (b) => emptyResponse('quota_exceeded', b.placeId, new Date()));
+    await run(app.handler, ev(`/v1/public/${PK}/reviews`));
+    expect(app.logRequest).toHaveBeenCalledWith({ businessId: 'biz_1', route: 'reviews', httpStatus: 200, reviewStatus: 'quota_exceeded' });
+    for (const call of app.logRequest.mock.calls) expect(JSON.stringify(call)).not.toMatch(/author|text/);
+  });
+
+  it('logs rejected requests without a business id', async () => {
+    await run(app.handler, ev(`/v1/public/${PK}/reviews`, {}));
+    expect(app.logRequest).toHaveBeenCalledWith(expect.objectContaining({ httpStatus: 403, businessId: undefined }));
   });
 });
 

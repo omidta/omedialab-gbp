@@ -49,6 +49,7 @@ function makeApp() {
     rotatePublicKey: vi.fn(async () => 'pk_rotated'),
   };
   const usage = {
+    getGlobalCount: vi.fn().mockResolvedValue(0),
     tryConsumeSearch: vi.fn().mockResolvedValue(true),
     getBusinessUsage: vi.fn().mockResolvedValue(7),
     incrementGlobal: vi.fn().mockResolvedValue(undefined),
@@ -57,7 +58,7 @@ function makeApp() {
     searchText: vi.fn().mockResolvedValue([{ placeId: 'p1', name: 'N', address: 'A' }]),
   };
   const getReviews = vi.fn(async (b: Business) => emptyResponse('suspended', b.placeId, new Date()));
-  const deps = { businesses, usage, places, getReviews, searchDailyLimit: 500 } as unknown as InternalDeps;
+  const deps = { businesses, usage, places, getReviews, searchDailyLimit: 500, dailyPlacesCap: 1000 } as unknown as InternalDeps;
   return { handler: createInternalHandler(deps), businesses, usage, places, getReviews, store };
 }
 
@@ -135,6 +136,14 @@ describe('GET /v1/places/search', () => {
     const r = await call(app.handler, 'GET', '/v1/places/search', { auth: profileApp, query: { q: 'plumber' } });
     expect(r.statusCode).toBe(429);
     expect(bodyOf(r).error.code).toBe('search_limit');
+    expect(app.places.searchText).not.toHaveBeenCalled();
+  });
+
+  it('when the global daily cap is already reached → 503 and Google is not called', async () => {
+    app.usage.getGlobalCount.mockResolvedValue(1000);
+    const r = await call(app.handler, 'GET', '/v1/places/search', { auth: profileApp, query: { q: 'plumber' } });
+    expect(r.statusCode).toBe(503);
+    expect(bodyOf(r).error.code).toBe('upstream_unavailable');
     expect(app.places.searchText).not.toHaveBeenCalled();
   });
 
@@ -280,6 +289,18 @@ describe('PATCH /v1/businesses/{id}', () => {
       expect(bodyOf(r).error.code).toBe('forbidden');
     }
     expect(app.businesses.updateBusiness).not.toHaveBeenCalled();
+  });
+
+  it('a billing+create key may change only plan and status on ANOTHER consumer’s business', async () => {
+    const b = await seed();
+    const both = { consumerId: 'billing', scopes: 'businesses:billing businesses:create' };
+    for (const body of [{ placeId: 'ChIJanotherPlace1' }, { allowedOrigins: ['https://evil.example'] }, { plan: 'pro', placeId: 'ChIJanotherPlace1' }]) {
+      const r = await call(app.handler, 'PATCH', `/v1/businesses/${b.businessId}`, { auth: both, body });
+      expect(r.statusCode).toBe(403);
+    }
+    expect(app.businesses.updateBusiness).not.toHaveBeenCalled();
+    const ok = await call(app.handler, 'PATCH', `/v1/businesses/${b.businessId}`, { auth: both, body: { plan: 'pro' } });
+    expect(ok.statusCode).toBe(200);
   });
 
   it('billing cannot change placeId or allowedOrigins (needs businesses:create)', async () => {

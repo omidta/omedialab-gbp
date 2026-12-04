@@ -28,10 +28,14 @@ export interface InternalDeps {
     | 'deleteBusiness'
     | 'rotatePublicKey'
   >;
-  usage: Pick<typeof usageModule, 'tryConsumeSearch' | 'getBusinessUsage' | 'incrementGlobal'>;
+  usage: Pick<
+    typeof usageModule,
+    'tryConsumeSearch' | 'getBusinessUsage' | 'incrementGlobal' | 'getGlobalCount'
+  >;
   places: Pick<PlacesClient, 'searchText'>;
   getReviews: (b: Business) => Promise<NormalizedReviews>;
   searchDailyLimit: number;
+  dailyPlacesCap: number;
   logger?: {
     info(msg: string, extra?: Record<string, unknown>): void;
     error(msg: string, err?: Error): void;
@@ -99,6 +103,10 @@ export function createInternalHandler(deps: InternalDeps) {
       need(c, 'places:search');
       const q = parseOrThrow(searchQuerySchema, c.event.queryStringParameters ?? {});
       const day = today();
+      // Searches draw on the same Google spend as reviews, so honour the same daily cap.
+      if ((await usage.getGlobalCount(day)) >= deps.dailyPlacesCap) {
+        throw new HttpError(503, 'upstream_unavailable', 'Place search is paused for today');
+      }
       if (!(await usage.tryConsumeSearch(c.consumerId, deps.searchDailyLimit, day))) {
         throw new HttpError(429, 'search_limit', 'Daily place search limit reached');
       }
@@ -172,6 +180,12 @@ export function createInternalHandler(deps: InternalDeps) {
         (patch.placeId !== undefined || patch.allowedOrigins !== undefined) &&
         !has(c, 'businesses:create')
       ) {
+        throw forbidden();
+      }
+      // Billing may reach other consumers' businesses for plan and status only; repointing a
+      // place or editing origins stays with the owner (or admin).
+      const foreign = b.consumerId !== c.consumerId && !c.scopes.has('admin');
+      if (foreign && (patch.placeId !== undefined || patch.allowedOrigins !== undefined)) {
         throw forbidden();
       }
       // A new placeId is the owner's way out of needs_relink.
@@ -257,6 +271,7 @@ async function build(): Promise<Handler> {
     usage,
     places,
     searchDailyLimit: Number(process.env.SEARCH_DAILY_LIMIT ?? 500),
+    dailyPlacesCap: runtime.dailyPlacesCap(),
     logger: {
       info: (msg, extra) => runtime.logger.info(msg, extra ?? {}),
       error: (msg, err) => runtime.logger.error(msg, err ?? new Error(msg)),

@@ -85,6 +85,18 @@ describe('getReviewsForBusiness', () => {
     expect(m.usage.refundBusinessCall).not.toHaveBeenCalled();
   });
 
+  it('emits QuotaExceeded when the quota is exhausted', async () => {
+    m.usage.tryConsumeBusinessCall.mockResolvedValue(false);
+    await getReviewsForBusiness(biz, m.deps, now);
+    expect(m.metrics.addMetric).toHaveBeenCalledWith('QuotaExceeded', expect.anything(), 1);
+  });
+
+  it('emits PlaceNeedsRelink when Google says the place is gone', async () => {
+    m.places.getDetails.mockRejectedValue(new PlaceNotFoundError());
+    await getReviewsForBusiness(biz, m.deps, now);
+    expect(m.metrics.addMetric).toHaveBeenCalledWith('PlaceNeedsRelink', expect.anything(), 1);
+  });
+
   it('5. success: calls Google, counts globally, returns ok capped to the plan max', async () => {
     const many = { ...fixture, reviews: Array.from({ length: 8 }, (_, i) => ({ ...fixture.reviews![0]!, name: `r${i}` })) };
     m.places.getDetails.mockResolvedValue(many);

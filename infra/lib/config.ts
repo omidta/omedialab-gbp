@@ -14,6 +14,8 @@ export interface EnvConfig {
   wafRateLimitPer5Min: number;
   alertEmail: string;
   monthlyBudgetUsd: number;
+  /** Bump to force CloudFront to re-read the origin-verify secret (see the rotation runbook). */
+  originHeaderRevision?: number;
 }
 
 export function loadConfig(envName: string): EnvConfig {

@@ -40,6 +40,13 @@ describe('getAuthHeaders', () => {
     expect(fromJSON).not.toHaveBeenCalled();
   });
 
+  it('apiKey mode resolves a lazy key on every call so a rotated secret is picked up', async () => {
+    const lazy = vi.fn().mockResolvedValueOnce('old-key').mockResolvedValueOnce('new-key');
+    const cfg = { mode: 'apiKey' as const, apiKey: lazy };
+    expect(await getAuthHeaders(cfg)).toEqual({ 'X-Goog-Api-Key': 'old-key' });
+    expect(await getAuthHeaders(cfg)).toEqual({ 'X-Goog-Api-Key': 'new-key' });
+  });
+
   it('wif mode returns a bearer token and the quota project', async () => {
     const cfg = wifConfig();
     expect(await getAuthHeaders(cfg)).toEqual({

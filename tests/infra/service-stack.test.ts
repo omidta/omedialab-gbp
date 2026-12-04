@@ -92,6 +92,21 @@ describe('IAM', () => {
   });
 });
 
+describe('Public Lambda least privilege', () => {
+  it('cannot create or delete businesses', () => {
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
+      JSON.stringify(p.Properties.Roles).includes('PublicApiRole'),
+    );
+    expect(policies.length).toBeGreaterThan(0);
+    const actions = policies.flatMap((p) =>
+      p.Properties.PolicyDocument.Statement.flatMap((s: { Action: string | string[] }) => [s.Action].flat()),
+    );
+    expect(actions).toContain('dynamodb:UpdateItem');
+    expect(actions).not.toContain('dynamodb:PutItem');
+    expect(actions).not.toContain('dynamodb:DeleteItem');
+  });
+});
+
 describe('Secrets', () => {
   it('origin-verify is a generated 48-character secret', () => {
     template.hasResourceProperties('AWS::SecretsManager::Secret', {
@@ -164,6 +179,16 @@ describe('CloudFront', () => {
             OriginCustomHeaders: Match.arrayWith([Match.objectLike({ HeaderName: 'x-origin-verify' })]),
             CustomOriginConfig: Match.objectLike({ OriginProtocolPolicy: 'https-only' }),
           }),
+        ]),
+      }),
+    });
+  });
+
+  it('sends an x-origin-rev header so bumping originHeaderRevision forces CloudFront to re-read the secret', () => {
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        Origins: Match.arrayWith([
+          Match.objectLike({ OriginCustomHeaders: Match.arrayWith([{ HeaderName: 'x-origin-rev', HeaderValue: '1' }]) }),
         ]),
       }),
     });

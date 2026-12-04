@@ -9,6 +9,13 @@ export interface PublicDeps {
   getReviews(b: Business): Promise<NormalizedReviews>;
   getOriginSecret(): Promise<string>;
   logError?(err: Error): void;
+  /** One line per request: ids and statuses only, never review content. */
+  logRequest?(entry: {
+    businessId: string | undefined;
+    route: string | undefined;
+    httpStatus: number;
+    reviewStatus: string | undefined;
+  }): void;
 }
 
 export const PUBLIC_ROUTES = [
@@ -21,7 +28,11 @@ const PUBLIC_KEY_RE = /^pk_[A-Za-z0-9]{24}$/;
 const OPEN_CORS = { 'Access-Control-Allow-Origin': '*' };
 
 export function createPublicHandler(deps: PublicDeps) {
-  const inner = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+  type Trace = { businessId?: string; route?: string; reviewStatus?: string };
+  const inner = async (
+    event: APIGatewayProxyEventV2,
+    trace: Trace,
+  ): Promise<APIGatewayProxyStructuredResultV2> => {
     // 1. Only CloudFront (which injects the secret) may reach this API. Checked before anything else,
     //    so a direct hit learns nothing and costs nothing.
     if (!verifyOriginSecret(event.headers, await deps.getOriginSecret())) {
@@ -34,25 +45,38 @@ export function createPublicHandler(deps: PublicDeps) {
     }
     const [, publicKey, route] = match as unknown as [string, string, 'reviews' | 'review-link'];
 
+    trace.route = route;
     const business = PUBLIC_KEY_RE.test(publicKey) ? await deps.getByPublicKey(publicKey) : null;
     if (!business) return error(404, 'not_found', 'Not found', OPEN_CORS);
 
+    trace.businessId = business.businessId;
     const origin = checkAllowedOrigin(event.headers, business);
     if (!origin.ok) return error(origin.status, origin.code, 'Origin not allowed');
     const cors = corsHeaders(origin);
 
     if (route === 'review-link') return json(200, { url: reviewLink(business.placeId) }, cors);
-    return json(200, await deps.getReviews(business), cors);
+    const reviews = await deps.getReviews(business);
+    trace.reviewStatus = reviews.status;
+    return json(200, reviews, cors);
   };
 
   // Any failure (including an unreadable origin secret) fails closed with a generic 500.
   return async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+    const trace: Trace = {};
+    let res: APIGatewayProxyStructuredResultV2;
     try {
-      return await inner(event);
+      res = await inner(event, trace);
     } catch (err) {
       deps.logError?.(err instanceof Error ? err : new Error(String(err)));
-      return error(500, 'internal_error', 'Internal error');
+      res = error(500, 'internal_error', 'Internal error');
     }
+    deps.logRequest?.({
+      businessId: trace.businessId,
+      route: trace.route,
+      httpStatus: res.statusCode ?? 200,
+      reviewStatus: trace.reviewStatus,
+    });
+    return res;
   };
 }
 
@@ -74,6 +98,7 @@ async function build(): Promise<Handler> {
     getByPublicKey: businesses.getByPublicKey,
     getOriginSecret: () => runtime.readSecret(secretArn),
     logError: (err) => runtime.logger.error('unhandled error', err),
+    logRequest: (entry) => runtime.logger.info('public request', entry),
     getReviews: (b) =>
       getReviewsForBusiness(b, {
         places,

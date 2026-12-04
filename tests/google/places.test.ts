@@ -77,6 +77,22 @@ describe('PlacesClient.getDetails', () => {
   });
 });
 
+describe('PlacesClient auth failures', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('a failing token or secret read becomes GoogleUnavailableError, not a raw error', async () => {
+    const fetchFn = vi.fn();
+    const client = new PlacesClient(
+      { mode: 'apiKey', apiKey: async () => { throw new Error('token exchange failed'); } },
+      fetchFn,
+    );
+    const err = await client.getDetails('ChIJ123').catch((e: Error) => e);
+    expect(err).toBeInstanceOf(GoogleUnavailableError);
+    expect((err as Error).message).not.toContain('token exchange failed');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
 describe('PlacesClient.searchText', () => {
   it('posts the query with the field mask and NZ region and maps candidates', async () => {
     const fetchFn = vi.fn().mockResolvedValue(

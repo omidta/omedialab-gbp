@@ -193,8 +193,10 @@ export class ServiceStack extends Stack {
       },
     );
     const publicKeyIndexArn = `${businesses.tableArn}/index/publicKey-index`;
+    // The public (internet-facing) function only resolves a public key and flags/updates a business.
+    allow(internal.role, ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'], [businesses.tableArn]);
+    allow(publicFn.role, ['dynamodb:UpdateItem'], [businesses.tableArn]);
     for (const { role } of [internal, publicFn]) {
-      allow(role, ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'], [businesses.tableArn]);
       allow(role, ['dynamodb:Query'], [publicKeyIndexArn]);
       allow(role, ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:BatchGetItem'], [usage.tableArn]);
       placesKeySecret?.grantRead(role);
@@ -260,7 +262,12 @@ export class ServiceStack extends Stack {
     const apiHost = Fn.select(2, Fn.split('/', api.apiEndpoint));
     const origin = new origins.HttpOrigin(apiHost, {
       protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
-      customHeaders: { 'x-origin-verify': originSecret.secretValue.unsafeUnwrap() },
+      customHeaders: {
+        'x-origin-verify': originSecret.secretValue.unsafeUnwrap(),
+        // The secret is a CloudFormation dynamic reference, resolved only when this resource changes.
+        // Bumping originHeaderRevision changes it, so a rotated secret reaches CloudFront on redeploy.
+        'x-origin-rev': String(config.originHeaderRevision ?? 1),
+      },
     });
     const denyFn = new cloudfront.Function(this, 'DenyNonPublic', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,

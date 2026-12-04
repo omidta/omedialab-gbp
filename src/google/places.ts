@@ -37,7 +37,14 @@ export class PlacesClient {
    * Error messages carry only status codes, never response bodies (Places content must not be logged).
    */
   private async send(url: string, init: RequestInit): Promise<Response> {
-    const headers = { ...init.headers, ...(await getAuthHeaders(this.auth)) };
+    let authHeaders: Record<string, string>;
+    try {
+      authHeaders = await getAuthHeaders(this.auth);
+    } catch {
+      // Token exchange or secret read failed: Google is effectively unavailable to us.
+      throw new GoogleUnavailableError('authentication failed');
+    }
+    const headers = { ...init.headers, ...authHeaders };
     let lastDetail = 'unknown';
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await sleep(jitter());
