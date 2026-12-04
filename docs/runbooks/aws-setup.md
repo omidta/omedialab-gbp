@@ -6,8 +6,8 @@ Region for the service: `ap-southeast-2`. The CloudFront certificate and the Clo
 
 ## 1. Accounts
 
-1. In AWS Organizations, create two member accounts: `omedia-gbp-dev` and `omedia-gbp-prod`.
-2. Put the 12-digit account ids into `infra/config/dev.json` and `infra/config/prod.json` (`account`).
+1. In AWS Organizations, create two member accounts: `omedia-saas-dev` and `omedia-saas-prd` (emails `saas-dev@omedia.co.nz` and `saas-prd@omedia.co.nz`). They are shared by all O'Media SaaS products, so each product's resources are told apart by the `app` tag.
+2. The account ids are already in `infra/config/dev.json` (`074109576808`) and `prod.json` (`477192333456`). For a new account, set its 12-digit id in `account`.
 3. Put the Route 53 hosted zone id for `omedia.co.nz` into `hostedZoneId`, and confirm the final API domain in `domainName` (the design still lists `reviews-api.omedia.co.nz` as an example to confirm). The hosted zone must be reachable from the account that deploys, either by living in it or by delegating a subdomain to it.
 4. Put a monitored mailbox into `alertEmail`.
 
@@ -103,11 +103,11 @@ Keep one AWS account per environment, grouped in Organizations so policies and b
 ```
 Root
 └── OU: O'Media Lab
-    ├── OU: Workloads-Prod   → omedia-gbp-prod
-    └── OU: Workloads-Dev    → omedia-gbp-dev
+    ├── OU: Workloads-Prod   → omedia-saas-prd
+    └── OU: Workloads-Dev    → omedia-saas-dev
 ```
 
-Put future products (profile app, widget) in the same OUs, in their own accounts. Enable consolidated billing and name the accounts `omedia-<product>-<env>`.
+The accounts are shared by all O'Media SaaS products (profile app, widget and so on): they deploy into the same `omedia-saas-<env>` account and are told apart by the `app` tag. Consolidated billing is on.
 
 ### Tag standard (applied by CDK, do not edit by hand)
 
