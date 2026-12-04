@@ -1,8 +1,8 @@
 {
   "account": "074109576808",
-  "domainName": "reviews-api-dev.omedia.co.nz",
-  "hostedZoneName": "omedia.co.nz",
-  "hostedZoneId": "Z00000000000000000000",
+  "domainName": "reviews.dev.app.omedia.co.nz",
+  "hostedZoneName": "dev.app.omedia.co.nz",
+  "hostedZoneId": "Z06084232CC20GFWWNFRC",
   "dailyPlacesCap": 200,
   "googleAuthMode": "apiKey",
   "gcpQuotaProject": "omedia-lab-saas-dev",

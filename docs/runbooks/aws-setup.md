@@ -8,7 +8,7 @@ Region for the service: `ap-southeast-2`. The CloudFront certificate and the Clo
 
 1. In AWS Organizations, create two member accounts: `omedia-saas-dev` and `omedia-saas-prd` (emails `saas-dev@omedia.co.nz` and `saas-prd@omedia.co.nz`). They are shared by all O'Media SaaS products, so each product's resources are told apart by the `app` tag.
 2. The account ids are already in `infra/config/dev.json` (`074109576808`) and `prod.json` (`477192333456`). For a new account, set its 12-digit id in `account`.
-3. Put the Route 53 hosted zone id for `omedia.co.nz` into `hostedZoneId`, and confirm the final API domain in `domainName` (the design still lists `reviews-api.omedia.co.nz` as an example to confirm). The hosted zone must be reachable from the account that deploys, either by living in it or by delegating a subdomain to it.
+3. DNS: `omedia.co.nz` itself stays in Microsoft 365 DNS. The subdomain `app.omedia.co.nz` is delegated to a Route 53 zone in `omedia-saas-prd` (`hostedZoneId` in `prod.json`), and `dev.app.omedia.co.nz` is a zone in `omedia-saas-dev` delegated from the prod zone by an NS record. The API domains are `reviews.app.omedia.co.nz` (prod) and `reviews.dev.app.omedia.co.nz` (dev). The only record in Microsoft DNS is the `NS` delegation of `app` to the four AWS name servers of the prod zone.
 4. Put a monitored mailbox into `alertEmail`.
 
 ## 2. Bootstrap CDK (each account, both regions)
