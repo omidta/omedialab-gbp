@@ -132,7 +132,7 @@ GBP today stores plans itself (`config/plans.json`). That stays until the platfo
   - dev role trust: `repo:omidta/<repo>:ref:refs/heads/main`
   - prd role trust: `repo:omidta/<repo>:environment:prod`
 - **Approval moves to the pull request.** A second role per account, `github-diff` (read-only, trusted for `pull_request` events), lets CI post `cdk diff` as a PR comment. Merging the PR approves the change, so the deploy job runs `cdk deploy --require-approval never`. Prod additionally needs the GitHub `prod` environment approval. *My call, and a change from the GBP repo's current rule (deploy stops on IAM changes so a human deploys by hand): that rule cannot work when all work happens in cloud sessions with no terminal.*
-- Personal, read-only investigation from Claude uses the AWS MCP connector signed in through Identity Center, never root.
+- Claude's own AWS access is the AWS MCP connector signed in as the owner through Identity Center, never root: `ReadOnly` for investigation, `Admin` only for the one-time migration (section 9) and for organisation changes not yet in `omedia-aws`, with the owner approving each step.
 
 ### 6.6 Guardrails (enforced by AWS)
 
@@ -156,7 +156,7 @@ Rollout safety: every guardrail is attached to Workloads-Dev first, a dev deploy
 
 ### 6.7 Creating a product's accounts
 
-A repo, **`omedia-aws`** (*my call on the name: `omedia-platform` is taken by the customer platform product*), holds the organisation as code:
+A repo, **`omidta/omedia-aws`** (*my call on the name: `omedia-platform` is taken by the customer platform product*), holds the organisation as code. It is **public**, under the personal GitHub account `omidta` like every other repo (owner's decision, 2026-12-04): that keeps it free, lets public product repos call its reusable workflows, and allows a required reviewer on its `prod` environment on the free plan. It therefore shows account ids and guardrail rules, which are not secrets; it must never hold secrets, and the policy check runs on it too.
 
 - OUs, guardrails, tag policy, Identity Center permission sets and assignments, the org trail: a CDK app deployed to the management account.
 - A **`new-product`** workflow taking `product` and `repo`. It:
@@ -169,7 +169,7 @@ A repo, **`omedia-aws`** (*my call on the name: `omedia-platform` is taken by th
 
 ### 6.8 Standards every project follows
 
-- **`@omedia/cdk-standards`** (a package in `omedia-aws`, published to GitHub Packages): standard tags, cdk-nag with acknowledgements, an account and region guard that refuses to synth for an account not matching `omedia-<product>-<env>`, a budget-alerts topic, and the Resource Group construct. GBP's `infra/lib/tags.ts` and `nag.ts` move into it.
+- **`@omidta/cdk-standards`** (a package in `omedia-aws`, published to GitHub Packages; the scope must match the GitHub owner `omidta`): standard tags, cdk-nag with acknowledgements, an account and region guard that refuses to synth for an account not matching `omedia-<product>-<env>`, a budget-alerts topic, and the Resource Group construct. GBP's `infra/lib/tags.ts` and `nag.ts` move into it.
 - **Repo template:** `ci.yml` (lint, typecheck, test, synth, `cdk diff` comment) and `deploy.yml` (dev on `main`, prd through the `prod` environment), calling reusable workflows from `omedia-aws`.
 - **Names:** stacks `<Product><Part>-<env>`, secrets `<product>/<env>/<name>`, Resource Group `<product>-<env>`, tag `app=<product>`.
 - **Domains:** a product's hostnames live inside its own zone, e.g. GBP's API becomes `api.gbp.app.omedia.co.nz` (prd) and `api.gbp.dev.app.omedia.co.nz` (dev). *My call; this replaces `reviews.app.omedia.co.nz` from PR #6.*
@@ -180,7 +180,7 @@ Claude only guides; AWS enforces. Three layers make sure Claude builds it right 
 
 1. **A skill, `omedia-aws-platform`,** in a plugin installed for the owner's account, so it loads in local and cloud sessions. It holds this policy in short form: account layout, naming, deploy path, guardrails, what never to do (use root, create IAM users or keys, deploy from a terminal, put two products in one account). It triggers on any AWS, CDK or deployment work.
 2. **A `CLAUDE.md` section in every product repo** (part of the repo template), stating the product name, its two account ids, and a pointer to the skill and to `omedia-aws`. Cloud sessions always read the repo, so this works even if the plugin is missing.
-3. **A CI policy check** (a reusable workflow in `omedia-aws`) that fails a pull request if the CDK app does not use `@omedia/cdk-standards`, if `deploy.yml` uses anything but OIDC, or if a synthesized template lacks the required tags.
+3. **A CI policy check** (a reusable workflow in `omedia-aws`) that fails a pull request if the CDK app does not use `@omidta/cdk-standards`, if `deploy.yml` uses anything but OIDC, or if a synthesized template lacks the required tags.
 
 ## 7. Cost
 
@@ -203,13 +203,15 @@ About USD 1.50 per product plus under USD 2 shared, before the products' own usa
 
 ## 9. Migration, in order
 
-1. Identity Center on, Omid's user with MFA and permission sets; root MFA on the management account; stop using root.
+Who does it (owner's decision, 2026-12-04): the owner does step 1 once in the AWS console. Claude does steps 2 to 8 through the AWS MCP connector signed in as the owner's Identity Center `Admin`, and the owner approves each step before it runs. No root and no temporary IAM users from step 2 on.
+
+1. (Owner, console.) Identity Center on, Omid's user with MFA and permission sets; root MFA on the management account; `aws logout` and stop using root.
 2. Create OUs Shared, Workloads-Prod, Workloads-Dev, Suspended. Rename `omedia-saas-prd` to `omedia-shared`, email `aws+shared@omedia.co.nz`, move it to Shared.
 3. In `omedia-shared`, remove GBP pieces: `gbp-github-deploy`, the OIDC provider, the CDK bootstrap stacks. Keep the `app.omedia.co.nz` zone.
 4. Create `omedia-gbp-dev` and `omedia-gbp-prd` with the section 6.7 steps (by hand this once), including the quota request and zones `gbp.dev.app.omedia.co.nz` / `gbp.app.omedia.co.nz` with their delegations.
 5. Empty `omedia-saas-dev`: delete `GbpService-dev`, `GbpEdge-dev`, the bootstrap stacks, the role, the OIDC provider and the `dev.app` zone, and remove the `dev.app` NS record from `app.omedia.co.nz`. Move it to Suspended and close it.
 6. In the GBP repo: new account ids and domains in `infra/config/*.json`, `github-deploy` role names, `cdk diff` PR job, deploy with `--require-approval never`, updated runbook; repoint the GitHub variables. PR #6 is closed in favour of this.
-7. Create `omedia-aws` with the organisation CDK app, guardrails (dev-first), tag policy, trail, budgets, `@omedia/cdk-standards`, reusable workflows and the `new-product` workflow. Move GBP onto `@omedia/cdk-standards`.
+7. Create `omedia-aws` with the organisation CDK app, guardrails (dev-first), tag policy, trail, budgets, `@omidta/cdk-standards`, reusable workflows and the `new-product` workflow. Move GBP onto `@omidta/cdk-standards`.
 8. Write the `omedia-aws-platform` skill and add the `CLAUDE.md` section to the GBP repo.
 9. Later: move `al-forms` and `omedia-health-check` out of the management account into their own product accounts, then delete the management account's IAM users and its OIDC provider.
 
@@ -217,6 +219,6 @@ About USD 1.50 per product plus under USD 2 shared, before the products' own usa
 
 - The exact SCP JSON, the CDK structure of `omedia-aws`, and how the `new-product` workflow is split into steps.
 - Log bucket and billing export details (bucket names, encryption, partitioning).
-- How `@omedia/cdk-standards` is versioned and published.
+- How `@omidta/cdk-standards` is versioned and published.
 - The skill's exact wording and trigger description.
 - The platform product's internal design (a separate brainstorm when it starts).
