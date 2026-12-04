@@ -1,4 +1,4 @@
-import { App, Aspects, Tags } from 'aws-cdk-lib';
+import { App, Tags, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { loadConfig } from '../lib/config.js';
 import { EdgeStack } from '../lib/edge-stack.js';
@@ -24,4 +24,4 @@ service.addStackDependency(edge);
 
 Tags.of(app).add('app', 'gbp-reviews');
 Tags.of(app).add('env', envName);
-Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
