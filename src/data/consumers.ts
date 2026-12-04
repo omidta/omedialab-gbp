@@ -1,12 +1,14 @@
 import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, tableName } from './client.js';
 
-export type Scope =
-  | 'businesses:create'
-  | 'businesses:read'
-  | 'businesses:billing'
-  | 'places:search'
-  | 'admin';
+export const SCOPES = [
+  'businesses:create',
+  'businesses:read',
+  'businesses:billing',
+  'places:search',
+  'admin',
+] as const;
+export type Scope = (typeof SCOPES)[number];
 
 export interface Consumer {
   consumerId: string;

@@ -13,16 +13,22 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/aws-lambda": "^8.10.164",
     "@types/node": "^26.6.11",
     "aws-sdk-client-mock": "^4.1.0",
     "eslint": "^10.16.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@aws-lambda-powertools/logger": "^2.37.0",
+    "@aws-lambda-powertools/metrics": "^2.37.0",
+    "@aws-lambda-powertools/parameters": "^2.37.0",
     "@aws-sdk/client-dynamodb": "^3.1184.0",
+    "@aws-sdk/client-secrets-manager": "^3.1184.0",
     "@aws-sdk/lib-dynamodb": "^3.1184.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
