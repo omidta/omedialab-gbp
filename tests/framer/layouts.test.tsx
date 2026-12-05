@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { normalizeSettings } from '../../framer/src/core/settings.js';
+import { CompactCard } from '../../framer/src/layouts/CompactCard.js';
+import { CompactStrip } from '../../framer/src/layouts/CompactStrip.js';
+import { FullBox } from '../../framer/src/layouts/FullBox.js';
+import { MapEmbed } from '../../framer/src/layouts/MapEmbed.js';
+import { Preview } from '../../framer/src/layouts/Preview.js';
+import { ReviewButtons } from '../../framer/src/layouts/ReviewButtons.js';
+
+const PLACE = 'ChIJN1t_tDeuEmsRUsoyG83frY4';
+const s = normalizeSettings({
+  apiKey: 'KEY',
+  placeId: PLACE,
+  seeAllLabel: 'Read them',
+  leaveLabel: 'Write one',
+  borderColor: '#444444',
+  radius: 8,
+  mapHeight: 400,
+});
+
+afterEach(cleanup);
+
+function links(container: HTMLElement): HTMLAnchorElement[] {
+  return [...container.querySelectorAll('a')];
+}
+
+describe('layouts', () => {
+  it('ReviewButtons renders two links with the right hrefs, target _blank and rel noopener', () => {
+    const { container } = render(<ReviewButtons s={s} />);
+    const [all, leave] = links(container);
+    expect(links(container)).toHaveLength(2);
+    expect(all!.href).toBe(`https://search.google.com/local/reviews?placeid=${PLACE}`);
+    expect(leave!.href).toBe(`https://search.google.com/local/writereview?placeid=${PLACE}`);
+    expect(all!.textContent).toContain('Read them');
+    expect(leave!.textContent).toContain('Write one');
+    for (const a of [all!, leave!]) {
+      expect(a.target).toBe('_blank');
+      expect(a.rel).toContain('noopener');
+      expect(a.style.minHeight).toBe('44px');
+    }
+  });
+
+  it('card buttons stack under 480px', () => {
+    const { container } = render(<ReviewButtons s={s} />);
+    const group = links(container)[0]!.parentElement!;
+    expect(group.style.flexWrap).toBe('wrap');
+    for (const a of links(container)) expect(a.style.flex).toBe('1 1 180px');
+  });
+
+  it('MapEmbed renders an iframe with embedUrl, loading lazy, a title, and the chosen height, border and radius', () => {
+    const { container } = render(<MapEmbed s={s} />);
+    const frame = container.querySelector('iframe')!;
+    expect(frame.src).toBe(`https://www.google.com/maps/embed/v1/place?key=KEY&q=place_id:${PLACE}`);
+    expect(frame.getAttribute('loading')).toBe('lazy');
+    expect(frame.title).not.toBe('');
+    expect(frame.style.height).toBe('400px');
+    expect(frame.style.border).toBe('1px solid rgb(68, 68, 68)'); // #444444, as jsdom reports it
+    expect(frame.style.borderRadius).toBe('8px');
+  });
+
+  it('CompactCard renders gmp-place-details-compact with the place request, gmpStyle applied, and the buttons', () => {
+    const { container } = render(<CompactCard s={s} />);
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    expect(el).not.toBeNull();
+    expect(el.querySelector('gmp-place-details-place-request')!.getAttribute('place')).toBe(PLACE);
+    expect(el.style.getPropertyValue('--gmp-mat-color-primary')).toBe('#008080');
+    expect(el.style.borderRadius).toBe('8px');
+    expect(links(container)).toHaveLength(2);
+  });
+
+  it('CompactStrip renders the element and the buttons in a wrapping row', () => {
+    const { container } = render(<CompactStrip s={s} />);
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    expect(el.getAttribute('orientation')).toBe('horizontal');
+    const row = container.firstElementChild as HTMLElement;
+    expect(row.style.flexWrap).toBe('wrap');
+    expect(row.contains(el)).toBe(true);
+    expect(links(container)).toHaveLength(2);
+  });
+
+  it('FullBox renders gmp-place-details configured to show reviews', () => {
+    const { container } = render(<FullBox s={s} />);
+    const el = container.querySelector('gmp-place-details')!;
+    expect(el.querySelector('gmp-place-details-place-request')!.getAttribute('place')).toBe(PLACE);
+    expect(el.querySelector('gmp-place-all-content')).not.toBeNull();
+    expect(links(container)).toHaveLength(2);
+  });
+
+  it('showButtons false hides the buttons', () => {
+    const quiet = { ...s, showButtons: false };
+    for (const C of [CompactCard, CompactStrip, FullBox]) {
+      const { container } = render(<C s={quiet} />);
+      expect(links(container)).toHaveLength(0);
+      cleanup();
+    }
+  });
+
+  it('no component sets display:none, visibility or opacity on a Google element', () => {
+    for (const C of [CompactCard, CompactStrip, FullBox]) {
+      const { container } = render(<C s={s} />);
+      for (const el of container.querySelectorAll<HTMLElement>('*')) {
+        if (!el.tagName.toLowerCase().startsWith('gmp-')) continue;
+        expect(el.style.display).not.toBe('none');
+        expect(el.style.visibility).toBe('');
+        expect(el.style.opacity).toBe('');
+      }
+      cleanup();
+    }
+  });
+
+  it('Google layouts report gmp-error through onError', () => {
+    for (const C of [CompactCard, CompactStrip, FullBox]) {
+      let called = 0;
+      const { container } = render(<C s={s} onError={() => called++} />);
+      container.querySelector('[data-google-element]')!.dispatchEvent(new Event('gmp-error'));
+      expect(called).toBe(1);
+      cleanup();
+    }
+  });
+
+  it('Preview shows placeholder data, the preview label and each note', () => {
+    const { container } = render(
+      <Preview s={s} layout="compactCard" notes={['Add your Google API key', 'Add your place ID']} />,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Business name');
+    expect(text).toContain('87 reviews');
+    expect(text).toContain('Preview: live Google data appears on the published site');
+    expect(text).toContain('Add your Google API key');
+    expect(text).toContain('Add your place ID');
+    expect(container.querySelector('[data-google-element]')).toBeNull();
+  });
+});
