@@ -57,8 +57,8 @@ describe('loadConfig', () => {
       hostedZoneId: GBP_PRD_ZONE,
     }));
 
-  it('turns the firewall off in dev only', () => {
+  it('runs both environments without the firewall until there are more clients', () => {
     expect(loadConfig('dev').wafEnabled).toBe(false);
-    expect(loadConfig('prod').wafEnabled).not.toBe(false);
+    expect(loadConfig('prod').wafEnabled).toBe(false);
   });
 });

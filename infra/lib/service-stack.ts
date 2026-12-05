@@ -318,7 +318,7 @@ export class ServiceStack extends Stack {
             {
               id: 'AwsSolutions-CFR2',
               reason:
-                'Dev only (wafEnabled: false) to save the fixed WAF cost. The daily Places cap, per-business quotas, reserved concurrency and the x-origin-verify header still bound abuse; prod keeps the web ACL.',
+                'wafEnabled: false saves the fixed WAF cost while only a few sites use the service. API Gateway throttling, the daily Places cap, per-business quotas, reserved concurrency and the x-origin-verify header still bound abuse. Turn the ACL on as clients grow.',
             },
           ]),
     ]);

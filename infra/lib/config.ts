@@ -12,7 +12,7 @@ export interface EnvConfig {
   wifCredentialConfig?: object;
   publicApiReservedConcurrency: number;
   wafRateLimitPer5Min: number;
-  /** Create the CloudFront web ACL (fixed ~USD 9/month). Defaults to true; dev turns it off. */
+  /** Create the CloudFront web ACL (fixed ~USD 9/month). Defaults to true. Off in both envs until there are more clients. */
   wafEnabled?: boolean;
   alertEmail: string;
   monthlyBudgetUsd: number;
