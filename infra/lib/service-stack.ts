@@ -30,7 +30,8 @@ import { addResourceGroup } from './tags.js';
 export interface ServiceStackProps extends StackProps {
   config: EnvConfig;
   certificate: acm.ICertificate;
-  webAclArn: string;
+  /** Undefined when the environment runs without the web ACL (`wafEnabled: false`). */
+  webAclArn?: string;
 }
 
 const entry = (file: string) => fileURLToPath(new URL(`../../src/handlers/${file}`, import.meta.url));
@@ -311,6 +312,15 @@ export class ServiceStack extends Stack {
         reason:
           'Privacy-first design: CloudFront standard logs would retain viewer IPs. WAF sampled requests, API access logs (no IPs) and Lambda logs cover operations.',
       },
+      ...(props.webAclArn
+        ? []
+        : [
+            {
+              id: 'AwsSolutions-CFR2',
+              reason:
+                'wafEnabled: false saves the fixed WAF cost while only a few sites use the service. API Gateway throttling, the daily Places cap, per-business quotas, reserved concurrency and the x-origin-verify header still bound abuse. Turn the ACL on as clients grow.',
+            },
+          ]),
     ]);
 
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', {

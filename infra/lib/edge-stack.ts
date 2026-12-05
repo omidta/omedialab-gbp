@@ -13,7 +13,8 @@ export interface EdgeStackProps extends StackProps {
 /** Resources CloudFront requires in us-east-1: the ACM certificate and the CLOUDFRONT-scoped web ACL. */
 export class EdgeStack extends Stack {
   readonly certificate: acm.ICertificate;
-  readonly webAclArn: string;
+  /** Undefined when `wafEnabled` is false. */
+  readonly webAclArn: string | undefined;
 
   constructor(scope: Construct, id: string, props: EdgeStackProps) {
     super(scope, id, props);
@@ -48,6 +49,12 @@ export class EdgeStack extends Stack {
       visibilityConfig: visibility(name),
     });
 
+    if (config.wafEnabled === false && !config.retainWebAcl) {
+      this.webAclArn = undefined;
+      addResourceGroup(this, config);
+      return;
+    }
+
     const acl = new wafv2.CfnWebACL(this, 'WebAcl', {
       scope: 'CLOUDFRONT',
       defaultAction: { allow: {} },
@@ -71,7 +78,7 @@ export class EdgeStack extends Stack {
         managed('AWSManagedRulesAmazonIpReputationList', 3),
       ],
     });
-    this.webAclArn = acl.attrArn;
+    this.webAclArn = config.wafEnabled === false ? undefined : acl.attrArn;
     addResourceGroup(this, config);
   }
 }

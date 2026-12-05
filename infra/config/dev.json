@@ -8,6 +8,8 @@
   "gcpQuotaProject": "omedia-lab-saas-dev",
   "publicApiReservedConcurrency": 10,
   "wafRateLimitPer5Min": 100,
+  "wafEnabled": false,
+  "retainWebAcl": true,
   "alertEmail": "alerts@omedia.co.nz",
   "monthlyBudgetUsd": 20
 }

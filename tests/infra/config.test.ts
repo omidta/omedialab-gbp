@@ -56,4 +56,9 @@ describe('loadConfig', () => {
       hostedZoneName: 'gbp.app.omedia.co.nz',
       hostedZoneId: GBP_PRD_ZONE,
     }));
+
+  it('runs both environments without the firewall until there are more clients', () => {
+    expect(loadConfig('dev').wafEnabled).toBe(false);
+    expect(loadConfig('prod').wafEnabled).toBe(false);
+  });
 });
