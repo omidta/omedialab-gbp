@@ -5,6 +5,7 @@ import type { Layout } from './core/settings.js';
 const LAYOUT_TITLES: Record<Layout, string> = {
   map: 'Map',
   buttons: 'Buttons',
+  badge: 'Rating badge (no API)',
   compactCard: 'Compact card',
   compactStrip: 'Compact strip',
   minimalStrip: 'Minimal strip',
@@ -55,6 +56,27 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
       hidden: (p: Props) => (p.layout ?? DEFAULTS.layout) !== 'minimalStrip',
     };
   }
+  const notBadge = (p: Props) => (p.layout ?? DEFAULTS.layout) !== 'badge';
+  controls.badgeRating = {
+    type: ControlType.Number,
+    title: 'Rating',
+    min: 0,
+    max: 5,
+    step: 0.1,
+    displayStepper: true,
+    defaultValue: DEFAULTS.badgeRating,
+    description: 'Copy it from your Google listing, and update it when it changes.',
+    hidden: notBadge,
+  };
+  controls.badgeCount = {
+    type: ControlType.Number,
+    title: 'Reviews',
+    min: 0,
+    step: 1,
+    displayStepper: true,
+    defaultValue: DEFAULTS.badgeCount,
+    hidden: notBadge,
+  };
   controls.mapHeight = {
     type: ControlType.Number,
     title: 'Map height',

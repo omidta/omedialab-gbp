@@ -7,7 +7,7 @@ import { FREE_RENDERERS } from './renderers.js';
 import { ReviewSpotlight } from './ReviewSpotlight.js';
 
 /**
- * Review Spotlight Free, for Google reviews. Map and review buttons. Pro adds Google’s compact card, strip and full reviews box.
+ * Review Spotlight Free, for Google reviews. Map, review buttons and a rating badge. Pro adds Google’s compact boxes and full reviews box.
  *
  * @framerSupportedLayoutWidth any-prefer-fixed
  * @framerSupportedLayoutHeight auto

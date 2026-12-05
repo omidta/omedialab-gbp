@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Layout, SpotlightSettings } from '../core/settings.js';
 import { baseStyle } from './base.js';
+import { ReviewBadge } from './ReviewBadge.js';
 import { ReviewButtons } from './ReviewButtons.js';
 
 // Shown in the Framer editor canvas and Preview window. Draws the chosen layout with neutral
@@ -78,6 +79,8 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
   switch (layout) {
     case 'buttons':
       return <ReviewButtons s={s} />;
+    case 'badge':
+      return <ReviewBadge s={s} />;
     case 'map':
       return (
         <div

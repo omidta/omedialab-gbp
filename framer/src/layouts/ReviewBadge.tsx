@@ -1,0 +1,81 @@
+import type { CSSProperties } from 'react';
+import { reviewsUrl, writeReviewUrl } from '../core/links.js';
+import type { SpotlightSettings } from '../core/settings.js';
+import { baseStyle } from './base.js';
+import type { LayoutProps } from './types.js';
+
+// No API: shows the rating and count the buyer typed in, and links to their Google reviews.
+// Free to run; the numbers update only when the buyer updates them.
+
+const FOCUS_CSS = '.rs-link:focus-visible{outline:2px solid var(--rs-focus);outline-offset:2px}';
+const EMPTY_STAR = '#C9D1D1';
+const count = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'review' : 'reviews'}`;
+
+export function ReviewBadge({ s }: LayoutProps) {
+  const none = s.badgeCount === 0;
+  const rating = s.badgeRating.toFixed(1);
+  const style = {
+    ...baseStyle(s),
+    width: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '10px',
+    minHeight: '44px',
+    padding: '10px 16px',
+    background: s.surfaceColor,
+    border: `1px solid ${s.borderColor}`,
+    borderRadius: `${s.radius}px`,
+    textDecoration: 'none',
+    fontSize: '15px',
+    ['--rs-focus' as string]: s.primaryColor,
+  } as CSSProperties;
+
+  if (none) {
+    return (
+      <a className="rs-link" href={writeReviewUrl(s.placeId)} target="_blank" rel="noopener" style={style}>
+        <style>{FOCUS_CSS}</style>
+        <span>No Google reviews yet</span>
+        <span style={{ color: s.primaryColor, fontWeight: 500 }}>Leave the first ↗</span>
+      </a>
+    );
+  }
+  return (
+    <a
+      className="rs-link"
+      href={reviewsUrl(s.placeId)}
+      target="_blank"
+      rel="noopener"
+      aria-label={`Rated ${rating} out of 5 from ${count(s.badgeCount)} on Google`}
+      style={style}
+    >
+      <style>{FOCUS_CSS}</style>
+      <span style={{ fontSize: '20px', fontWeight: 600 }}>{rating}</span>
+      <Stars s={s} />
+      <span style={{ opacity: 0.8 }}>{count(s.badgeCount)} on Google ↗</span>
+    </a>
+  );
+}
+
+/** Five stars, filled to the rating: a coloured row clipped over a grey one. */
+function Stars({ s }: { s: SpotlightSettings }) {
+  return (
+    <span aria-hidden="true" style={{ position: 'relative', display: 'inline-block', letterSpacing: '2px', lineHeight: 1 }}>
+      <span style={{ color: EMPTY_STAR }}>★★★★★</span>
+      <span
+        data-stars-fill=""
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: `${(s.badgeRating / 5) * 100}%`,
+          overflow: 'hidden',
+          whiteSpace: 'nowrap',
+          color: s.primaryColor,
+        }}
+      >
+        ★★★★★
+      </span>
+    </span>
+  );
+}

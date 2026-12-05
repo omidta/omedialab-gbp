@@ -9,24 +9,25 @@ Draft for Omid to paste into the Framer creator dashboard. The route follows `do
 **Subtitle:** for Google reviews
 
 **Short description (one line):**
-Your Google rating on a map, or buttons to read and leave reviews, on your Framer site. No Google charge.
+Your Google rating as a badge, on a map, or as buttons to read and leave reviews, on your Framer site. No Google charge.
 
 **Description:**
 Most people check a business’s Google rating before they get in touch. Review Spotlight Free puts that rating on your own page.
 
 - **Map layout:** Google’s map card with your stars and review count, inside a frame in your colours and corners. The Maps Embed API it uses has no charge and no limit.
 - **Buttons layout:** “See all reviews” and “Leave a review”, linking straight to your Google page. These need only your place ID, not even a key.
+- **Rating badge (no API):** your stars, rating and review count in one link to your Google reviews. You type the rating and count from your listing, so it needs no key and no Google Cloud account; update the numbers when they change.
 - Your font, colours and corner radius come from Framer’s panel.
 - One layout per instance. For a map with buttons underneath, place two instances: one Map, one Buttons.
 - In the editor you see a styled preview straight away; live Google data appears on your published site.
 
-You use your own Google API key, so your usage stays in your Google account. A step-by-step setup guide is included.
+For the map you use your own Google API key, so your usage stays in your Google account. A step-by-step setup guide is included.
 
 Want Google’s reviews box on the page itself? See **Review Spotlight Pro**.
 
 **Price:** Free
 **Category:** Components
-**Remix link:** [NEED: remix link to the Free-only Framer project]
+**Component URL:** [NEED: Component URL of ReviewSpotlightFree]
 
 ---
 
@@ -52,9 +53,10 @@ Your font, primary colour, text, surface, border and corner radius flow into Goo
 If Google refuses your key on a page, the compact and full boxes switch to the review buttons, so visitors still get a way to your reviews.
 
 **Price:** [NEED: price in USD]
-**Checkout:** [NEED: checkout link, for example Lemon Squeezy or Polar, which delivers the remix link]
+**Checkout:** [NEED: Stripe Payment Link; its confirmation page gives the Component URL and the licence terms]
 **Category:** Components
-**Remix link (sent after purchase):** [NEED: remix link to the Pro-only Framer project]
+**Component URL (given after purchase):** [NEED: Component URL of ReviewSpotlightPro]
+**Licence:** one licence covers one website. Buy one licence for each client site.
 
 ---
 

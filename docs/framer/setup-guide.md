@@ -1,6 +1,6 @@
 # Review Spotlight setup guide
 
-Review Spotlight shows your business’s Google rating and reviews on your Framer site. It needs two things from you: a Google API key and your place ID. Setup takes about 15 minutes. Your key stays in your own Google account, and so does the bill.
+Review Spotlight shows your business’s Google rating and reviews on your Framer site. It needs two things from you: a Google API key and your place ID. (The Rating badge and Buttons layouts need only the place ID; skip to step 4 for those.) Setup takes about 15 minutes. Your key stays in your own Google account, and so does the bill.
 
 ## 1. Create a Google Cloud project with billing
 
@@ -47,6 +47,7 @@ Open [Google’s Place ID Finder](https://developers.google.com/maps/documentati
 | Layout | Google charge |
 |---|---|
 | Buttons | None. They are plain links to Google. |
+| Rating badge | None, and no key needed. You type your rating and review count; update them when they change. |
 | Map | None. The Maps Embed API has no charge and no limit. |
 | Full box (Pro) | One Places UI Kit load per page view. The first 10,000 loads a month are free per billing account, then about USD 1 per 1,000. |
 | Compact card, compact strip and minimal strip (Pro) | One load per page view. I expect the same free 10,000 a month; Google doesn’t list the compact box among its higher-priced elements. Check your first month’s billing report. |

@@ -1,25 +1,18 @@
 # Framer Marketplace rules for Review Spotlight
 
-Checked 2026-12-05. Framer's public pages answer only part of this. The rest must be confirmed in the creator dashboard when submitting.
+Checked 2026-12-05 against Framer's help articles.
 
 | Question | Answer | Source |
 |---|---|---|
-| Can components be listed? | Yes. "Supported Marketplace products include templates, plugins, components, and vectors." Code components are not mentioned separately. Listed components are "remixed" and pasted into the buyer's project. | [Creator Program help](https://www.framer.com/help/articles/how-the-creator-program-works/) (updated 2026-11-25); [Components listing](https://www.framer.com/marketplace/components/) |
-| Can they be paid? | Yes: "You can publish free or paid products in the Framer Marketplace." The paid components on the listing link to the seller's own checkout (Polar, Lemon Squeezy, Stripe, Contra and others). That comes from looking at the listing; Framer doesn't state it as a rule. | Same two pages |
-| Price limits and Framer's fee | Not stated for components. For templates: "you keep 100% of the revenue from your sales." Components "do not generate referral commissions but can still generate direct sales revenue". | Creator Program help |
-| One project per listing? | Not stated. Listings are delivered as a remix link to a Framer project, so plan on one small project per listing. | Components listing (observed) |
-| What does review require? | Not documented for listings. Creator Program membership reviews "the quality and originality of your work", "your audience and reach" and "how you plan to promote Framer". Publishing a product enrols you in the Creator Program. | Creator Program help |
+| Can code components be listed? | Yes. You submit the **Component URL** (Assets panel → right-click the component → **Copy URL**), a **Preview URL** (a live page showing it), screenshots, name, byline, description and pricing. | [How to submit a component](https://www.framer.com/help/articles/how-to-submit-a-component-to-the-marketplace) |
+| Review before it goes live? | "Components are published immediately after you submit them. There is no review process or waiting period." Framer may still remove listings that miss core requirements or lack originality. | Same article; [component best practices](https://www.framer.com/component-requirements/) |
+| Can they be paid? Who takes payment? | Yes, but "Framer does not process payments or handle transactions." You give a direct payment link (Stripe, Gumroad, Contra and others); the Purchase button opens it. The checkout price should match the listing. | [Accept payments in the Community](https://www.framer.com/help/articles/accept-payments-in-the-community/) |
+| Framer's fee | None: "You keep 100% of your component revenue." The payment provider takes its own fee. | How to submit a component |
+| How is a paid component delivered? | "After a purchase, always share the Component URL from your Marketplace listing." Installs are only tracked through the Component URL; a remix link gives an unlinked copy. | [Delivering paid components](https://www.framer.com/help/articles/delivering-paid-components/) |
+| Listing quality | Recommendations, not requirements: one component instance as the thumbnail focus, no extra text, sharp images, a description that says what it does, clear refund terms, timely support. No image sizes are given. | Component best practices |
 
 ## Outcome
 
-**Paid components: allowed. Checkout is external** (assumed from the listing; confirm at submission).
-
-- **Review Spotlight Free:** a free Marketplace listing with a remix link to a project that contains only the Free component.
-- **Review Spotlight Pro:** a paid Marketplace listing. The buyer pays through O'Media's own checkout (for example Lemon Squeezy or Polar), which delivers the remix link to a project that contains only the Pro component.
-- **If Framer refuses the paid listing:** sell Pro on omedia.co.nz with the same remix link (spec §5.7 fallback). The code doesn't change.
-
-## To confirm in the creator dashboard
-
-1. Whether code components are accepted, and any review checklist (screenshots, documentation).
-2. Whether paid components must use an external checkout or can use Framer's own, and the fee.
-3. Whether a Free and a Pro listing can share one project, or need one project each. The plan assumes one each.
+- **Review Spotlight Free:** a free listing. Component URL of `ReviewSpotlightFree`; Preview URL is the Review Spotlight preview site.
+- **Review Spotlight Pro:** a paid listing with a **Stripe Payment Link** as the checkout. After payment, Stripe's confirmation page (or receipt email) gives the buyer the Component URL of `ReviewSpotlightPro` and the licence terms (one licence, one site).
+- **Single use:** enforced by licence terms for launch. A browser-side licence check can always be removed by a buyer who reads the code; options for later are in `docs/framer/publishing.md`.

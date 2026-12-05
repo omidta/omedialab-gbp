@@ -24,6 +24,8 @@ describe('settings', () => {
       leaveLabel: 'Leave a review',
       showButtons: true,
       mapHeight: 320,
+      badgeRating: 0,
+      badgeCount: 0,
     });
   });
 
@@ -104,6 +106,29 @@ describe('planRender', () => {
       layout: 'buttons',
       notes: ['This place ID looks wrong'],
     });
+  });
+
+  it('the canvas asks for a key only when the layout needs one', () => {
+    const canvas = { ...live, isCanvas: true };
+    for (const layout of ['buttons', 'badge'] as const) {
+      expect(planRender(normalizeSettings({ layout }), canvas)).toEqual({
+        kind: 'preview',
+        layout,
+        notes: ['Add your place ID'],
+      });
+    }
+  });
+
+  it('the badge needs no key on the live site and is offered in Free', () => {
+    expect(FREE_LAYOUTS).toContain('badge');
+    const s = normalizeSettings({ placeId: PLACE, layout: 'badge' });
+    expect(planRender(s, { ...live, allowed: FREE_LAYOUTS, googleFailed: true })).toEqual({ kind: 'live', layout: 'badge' });
+  });
+
+  it('badge rating is clamped to 0–5 at one decimal; count is a whole number of at least 0', () => {
+    expect(normalizeSettings({ badgeRating: 4.86, badgeCount: 87.6 })).toMatchObject({ badgeRating: 4.9, badgeCount: 87 });
+    expect(normalizeSettings({ badgeRating: 7, badgeCount: -3 })).toMatchObject({ badgeRating: 5, badgeCount: 0 });
+    expect(normalizeSettings({ badgeRating: Number.NaN })).toMatchObject({ badgeRating: 0, badgeCount: 0 });
   });
 
   it('a layout not in allowed is treated as buttons', () => {

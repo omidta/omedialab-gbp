@@ -9,6 +9,7 @@ import { FullBox } from '../../framer/src/layouts/FullBox.js';
 import { MapEmbed } from '../../framer/src/layouts/MapEmbed.js';
 import { MinimalStrip } from '../../framer/src/layouts/MinimalStrip.js';
 import { Preview } from '../../framer/src/layouts/Preview.js';
+import { ReviewBadge } from '../../framer/src/layouts/ReviewBadge.js';
 import { ReviewButtons } from '../../framer/src/layouts/ReviewButtons.js';
 
 const PLACE = 'ChIJN1t_tDeuEmsRUsoyG83frY4';
@@ -49,6 +50,32 @@ describe('layouts', () => {
     const group = links(container)[0]!.parentElement!;
     expect(group.style.flexWrap).toBe('wrap');
     for (const a of links(container)) expect(a.style.flex).toBe('1 1 180px');
+  });
+
+  it('ReviewBadge shows the typed rating, partial stars and count, linking to the reviews', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 4.5, badgeCount: 1313 }} />);
+    const a = links(container);
+    expect(a).toHaveLength(1);
+    expect(a[0]!.href).toBe(`https://search.google.com/local/reviews?placeid=${PLACE}`);
+    expect(a[0]!.target).toBe('_blank');
+    expect(a[0]!.rel).toContain('noopener');
+    expect(a[0]!.getAttribute('aria-label')).toBe('Rated 4.5 out of 5 from 1,313 reviews on Google');
+    expect(a[0]!.textContent).toContain('4.5');
+    expect(a[0]!.textContent).toContain('1,313 reviews on Google');
+    expect(container.querySelector<HTMLElement>('[data-stars-fill]')!.style.width).toBe('90%');
+    expect(container.querySelector('[data-google-element], iframe, img')).toBeNull();
+  });
+
+  it('ReviewBadge says "1 review" and, with no reviews, links to leaving the first one', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 5, badgeCount: 1 }} />);
+    expect(container.textContent).toContain('1 review on Google');
+    cleanup();
+    const { container: none } = render(<ReviewBadge s={{ ...s, badgeRating: 0, badgeCount: 0 }} />);
+    const a = links(none)[0]!;
+    expect(a.href).toBe(`https://search.google.com/local/writereview?placeid=${PLACE}`);
+    expect(a.textContent).toContain('No Google reviews yet');
+    expect(a.textContent).toContain('Leave the first');
+    expect(none.querySelector('[data-stars-fill]')).toBeNull();
   });
 
   it('MapEmbed renders an iframe with embedUrl, loading lazy, a title, and the chosen height, border and radius', () => {
@@ -189,6 +216,11 @@ describe('layouts', () => {
     expect(text).toContain('Add your Google API key');
     expect(text).toContain('Add your place ID');
     expect(container.querySelector('[data-google-element]')).toBeNull();
+  });
+
+  it('Preview draws the real badge, since it never calls Google', () => {
+    const { container } = render(<Preview s={{ ...s, badgeRating: 4.8, badgeCount: 12 }} layout="badge" notes={[]} />);
+    expect(container.textContent).toContain('12 reviews on Google');
   });
 
   it('Preview draws the minimal strip with name and rating only, and the logo when set', () => {

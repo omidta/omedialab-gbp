@@ -1,6 +1,6 @@
-export type Layout = 'map' | 'buttons' | 'compactCard' | 'compactStrip' | 'minimalStrip' | 'fullBox';
+export type Layout = 'map' | 'buttons' | 'badge' | 'compactCard' | 'compactStrip' | 'minimalStrip' | 'fullBox';
 
-export const FREE_LAYOUTS: readonly Layout[] = ['map', 'buttons'];
+export const FREE_LAYOUTS: readonly Layout[] = ['map', 'buttons', 'badge'];
 export const GOOGLE_LAYOUTS: readonly Layout[] = ['compactCard', 'compactStrip', 'minimalStrip', 'fullBox'];
 
 /** Framer's ResponsiveImage control value. */
@@ -27,6 +27,9 @@ export interface SpotlightSettings {
   mapHeight: number;
   /** Optional logo beside Google's box in the minimal strip. */
   logo?: LogoImage;
+  /** Badge layout: the rating and review count the buyer copies from their Google listing (no API). */
+  badgeRating: number;
+  badgeCount: number;
 }
 
 export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId'> = {
@@ -40,7 +43,11 @@ export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId'> = {
   leaveLabel: 'Leave a review',
   showButtons: true,
   mapHeight: 320,
+  badgeRating: 0,
+  badgeCount: 0,
 };
+
+const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const label = (v: unknown, fallback: string): string => text(v) || fallback;
@@ -54,7 +61,14 @@ export function normalizeSettings(input: Partial<SpotlightSettings>): SpotlightS
     placeId: text(input.placeId),
     seeAllLabel: label(input.seeAllLabel, DEFAULTS.seeAllLabel),
     leaveLabel: label(input.leaveLabel, DEFAULTS.leaveLabel),
+    badgeRating: Math.round(Math.min(5, Math.max(0, finite(input.badgeRating))) * 10) / 10,
+    badgeCount: Math.max(0, Math.floor(finite(input.badgeCount))),
   };
+}
+
+/** Layouts that call Google with the buyer's key. Buttons and the badge are plain links. */
+export function needsKey(layout: Layout): boolean {
+  return layout === 'map' || GOOGLE_LAYOUTS.includes(layout);
 }
 
 function dropUndefined<T extends object>(o: T): Partial<T> {
@@ -78,15 +92,14 @@ export function planRender(
 
   if (ctx.isCanvas) {
     const notes: string[] = [];
-    if (!s.apiKey) notes.push('Add your Google API key');
+    if (!s.apiKey && needsKey(layout)) notes.push('Add your Google API key');
     if (!s.placeId) notes.push('Add your place ID');
     else if (!isPlausiblePlaceId(s.placeId)) notes.push('This place ID looks wrong');
     return { kind: 'preview', layout, notes };
   }
 
   if (!s.placeId) return { kind: 'nothing' };
-  const needsKey = layout === 'map' || GOOGLE_LAYOUTS.includes(layout);
-  if (needsKey && !s.apiKey) return { kind: 'live', layout: 'buttons' };
+  if (needsKey(layout) && !s.apiKey) return { kind: 'live', layout: 'buttons' };
   if (GOOGLE_LAYOUTS.includes(layout) && ctx.googleFailed) return { kind: 'live', layout: 'buttons' };
   return { kind: 'live', layout };
 }

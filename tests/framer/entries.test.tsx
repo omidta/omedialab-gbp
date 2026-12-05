@@ -26,14 +26,32 @@ function layoutOptions(component: unknown): unknown {
 }
 
 describe('Framer entries', () => {
-  it('Free entry offers only map and buttons in its layout control', () => {
-    expect(layoutOptions(ReviewSpotlightFree)).toEqual(['map', 'buttons']);
+  it('Free entry offers map, buttons and the badge in its layout control', () => {
+    expect(layoutOptions(ReviewSpotlightFree)).toEqual(['map', 'buttons', 'badge']);
   });
 
-  it('Pro entry offers all six layouts', () => {
+  it('both tiers have rating and count controls shown only for the badge', () => {
+    for (const C of [ReviewSpotlightFree, ReviewSpotlightPro]) {
+      const controls = registeredControls.get(C) as Record<string, { type: string; max?: number; hidden: (p: object) => boolean }>;
+      expect(controls.badgeRating!.max).toBe(5);
+      for (const k of ['badgeRating', 'badgeCount']) {
+        expect(controls[k]!.type).toBe('number');
+        expect(controls[k]!.hidden({ layout: 'badge' })).toBe(false);
+        expect(controls[k]!.hidden({ layout: 'buttons' })).toBe(true);
+      }
+    }
+  });
+
+  it('Pro entry offers all seven layouts', () => {
     expect(layoutOptions(ReviewSpotlightPro)).toEqual([
-      'map', 'buttons', 'compactCard', 'compactStrip', 'minimalStrip', 'fullBox',
+      'map', 'buttons', 'badge', 'compactCard', 'compactStrip', 'minimalStrip', 'fullBox',
     ]);
+  });
+
+  it('Free renders the badge on the live site without a key and without loading Google', () => {
+    const { container } = render(<ReviewSpotlightFree placeId={PLACE} layout="badge" badgeRating={4.9} badgeCount={87} />);
+    expect(container.querySelector('a')!.getAttribute('aria-label')).toBe('Rated 4.9 out of 5 from 87 reviews on Google');
+    expect(loadPlaces).not.toHaveBeenCalled();
   });
 
   it('Pro has a Logo image control shown only for the minimal strip; Free has none', () => {
