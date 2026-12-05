@@ -136,4 +136,30 @@ describe('planRender', () => {
     expect(planRender(s, { ...live, allowed: FREE_LAYOUTS })).toEqual({ kind: 'live', layout: 'buttons' });
     expect(planRender(s, { ...live, isCanvas: true, allowed: FREE_LAYOUTS })).toMatchObject({ layout: 'buttons' });
   });
+
+  it('normalizeSettings trims the licence key', () => {
+    expect(normalizeSettings({ licenceKey: '  RSPRO-1 \n' }).licenceKey).toBe('RSPRO-1');
+    expect(normalizeSettings({}).licenceKey).toBe('');
+  });
+
+  it('without a valid licence, Pro’s Google layouts fall back to the buttons; free layouts are unaffected', () => {
+    const s = normalizeSettings({ apiKey: 'K', placeId: PLACE, layout: 'compactCard' });
+    for (const licence of ['missing', 'invalid'] as const) {
+      expect(planRender(s, { ...live, licence })).toEqual({ kind: 'live', layout: 'buttons' });
+      for (const layout of ['map', 'badge', 'buttons'] as const) {
+        expect(planRender({ ...s, layout }, { ...live, licence })).toEqual({ kind: 'live', layout });
+      }
+    }
+    expect(planRender(s, { ...live, licence: 'ok' })).toEqual({ kind: 'live', layout: 'compactCard' });
+    expect(planRender(s, { ...live, licence: 'none' })).toEqual({ kind: 'live', layout: 'compactCard' });
+  });
+
+  it('the canvas asks for a licence key only on Google layouts, and flags a key Polar rejected', () => {
+    const canvas = { ...live, isCanvas: true };
+    const s = normalizeSettings({ apiKey: 'K', placeId: PLACE, layout: 'fullBox' });
+    expect(planRender(s, { ...canvas, licence: 'missing' })).toMatchObject({ notes: ['Add your licence key'] });
+    expect(planRender(s, { ...canvas, licence: 'invalid' })).toMatchObject({ notes: ['This licence key isn’t valid'] });
+    expect(planRender({ ...s, layout: 'badge' }, { ...canvas, licence: 'missing' })).toMatchObject({ notes: [] });
+    expect(planRender(s, { ...canvas, licence: 'ok' })).toMatchObject({ notes: [] });
+  });
 });

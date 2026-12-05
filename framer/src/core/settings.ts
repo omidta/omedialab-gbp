@@ -30,9 +30,11 @@ export interface SpotlightSettings {
   /** Badge layout: the rating and review count the buyer copies from their Google listing (no API). */
   badgeRating: number;
   badgeCount: number;
+  /** Pro: the Polar licence key from the buyer's purchase. */
+  licenceKey: string;
 }
 
-export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId'> = {
+export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId' | 'licenceKey'> = {
   layout: 'buttons',
   primaryColor: '#008080',
   textColor: '#1E2828',
@@ -59,6 +61,7 @@ export function normalizeSettings(input: Partial<SpotlightSettings>): SpotlightS
     ...merged,
     apiKey: text(input.apiKey),
     placeId: text(input.placeId),
+    licenceKey: text(input.licenceKey),
     seeAllLabel: label(input.seeAllLabel, DEFAULTS.seeAllLabel),
     leaveLabel: label(input.leaveLabel, DEFAULTS.leaveLabel),
     badgeRating: Math.round(Math.min(5, Math.max(0, finite(input.badgeRating))) * 10) / 10,
@@ -79,6 +82,9 @@ export function isPlausiblePlaceId(id: string): boolean {
   return /^[A-Za-z0-9_-]{16,}$/.test(id);
 }
 
+/** none: no licence check (Free, or no Polar organisation set). ok: valid, unconfirmed or still checking. */
+export type LicenceState = 'none' | 'ok' | 'missing' | 'invalid';
+
 export type RenderPlan =
   | { kind: 'nothing' }
   | { kind: 'preview'; layout: Layout; notes: string[] }
@@ -86,20 +92,24 @@ export type RenderPlan =
 
 export function planRender(
   s: SpotlightSettings,
-  ctx: { isCanvas: boolean; googleFailed: boolean; allowed: readonly Layout[] },
+  ctx: { isCanvas: boolean; googleFailed: boolean; allowed: readonly Layout[]; licence?: LicenceState },
 ): RenderPlan {
   const layout: Layout = ctx.allowed.includes(s.layout) ? s.layout : 'buttons';
+  const licence = ctx.licence ?? 'none';
+  const google = GOOGLE_LAYOUTS.includes(layout);
 
   if (ctx.isCanvas) {
     const notes: string[] = [];
     if (!s.apiKey && needsKey(layout)) notes.push('Add your Google API key');
     if (!s.placeId) notes.push('Add your place ID');
     else if (!isPlausiblePlaceId(s.placeId)) notes.push('This place ID looks wrong');
+    if (google && licence === 'missing') notes.push('Add your licence key');
+    if (google && licence === 'invalid') notes.push('This licence key isn’t valid');
     return { kind: 'preview', layout, notes };
   }
 
   if (!s.placeId) return { kind: 'nothing' };
   if (needsKey(layout) && !s.apiKey) return { kind: 'live', layout: 'buttons' };
-  if (GOOGLE_LAYOUTS.includes(layout) && ctx.googleFailed) return { kind: 'live', layout: 'buttons' };
+  if (google && (ctx.googleFailed || licence === 'missing' || licence === 'invalid')) return { kind: 'live', layout: 'buttons' };
   return { kind: 'live', layout };
 }

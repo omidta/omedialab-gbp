@@ -34,8 +34,9 @@ Open [Google’s Place ID Finder](https://developers.google.com/maps/documentati
 
 1. Drop **Review Spotlight Free** or **Review Spotlight Pro** onto your page.
 2. Paste the key into **Google API key** and the ID into **Place ID**.
-3. Pick a layout, then set your colours, font and corner radius.
-4. Publish.
+3. **Pro only:** paste the licence key from your purchase email into **Licence key**. Without a valid key, Pro’s Google boxes show the review buttons instead. One licence covers one website.
+4. Pick a layout, then set your colours, font and corner radius.
+5. Publish.
 
 ## What you see where
 
@@ -61,6 +62,7 @@ To be safe, set a budget alert in **Billing → Budgets & alerts**.
 - **Buttons show instead of the box:** the key doesn’t allow this domain, or an API from step 2 isn’t enabled (most often Places UI Kit API). Fix the key in the Cloud console; the change can take a few minutes.
 - **The editor shows “This place ID looks wrong”:** copy the ID again from the Place ID Finder, without spaces.
 - **Nothing shows on the live site:** the place ID is empty.
+- **Pro shows buttons and the editor says “This licence key isn’t valid”:** copy the key again from your purchase email. A refunded purchase’s key stops working.
 
 Questions or setup help: [NEED: contact link or email for buyer support]
 

@@ -56,7 +56,7 @@ If Google refuses your key on a page, the compact and full boxes switch to the r
 **Checkout:** [NEED: Polar checkout link; its confirmation page gives the Component URL, the licence key and the licence terms]
 **Category:** Components
 **Component URL (given after purchase):** [NEED: Component URL of ReviewSpotlightPro]
-**Licence:** one licence covers one website. Buy one licence for each client site.
+**Licence:** one licence covers one website. Buy one licence for each client site. Your licence key comes with the purchase; paste it into the component’s Licence key field.
 
 ---
 

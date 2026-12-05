@@ -98,3 +98,73 @@ describe('ReviewSpotlight root', () => {
     expect(container.innerHTML).toBe('');
   });
 });
+
+describe('ReviewSpotlight licence check', () => {
+  async function renderWithLicence(
+    checkLicence: (key: string) => Promise<'valid' | 'invalid' | 'unknown'>,
+    licenceKey = 'RSPRO-1',
+  ) {
+    const loadGoogle = vi.fn(async () => {});
+    const view = render(
+      <ReviewSpotlight
+        settings={{ ...settings, licenceKey }}
+        isCanvas={false}
+        allowed={PRO_LAYOUTS}
+        renderers={PRO_RENDERERS}
+        loadGoogle={loadGoogle}
+        checkLicence={checkLicence}
+      />,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    return { ...view, loadGoogle };
+  }
+
+  it('a valid key shows the Google layout', async () => {
+    const checkLicence = vi.fn(async () => 'valid' as const);
+    const { container } = await renderWithLicence(checkLicence);
+    expect(checkLicence).toHaveBeenCalledWith('RSPRO-1');
+    expect(google(container)).not.toBeNull();
+  });
+
+  it('a key Polar rejects shows the review buttons instead', async () => {
+    const { container } = await renderWithLicence(async () => 'invalid');
+    expect(google(container)).toBeNull();
+    expect(linkCount(container)).toBe(2);
+  });
+
+  it('when Polar can’t be reached, the check fails open', async () => {
+    const { container } = await renderWithLicence(async () => 'unknown');
+    expect(google(container)).not.toBeNull();
+  });
+
+  it('shows the Google layout while the check is still running, with no flash of buttons', async () => {
+    const { container, loadGoogle } = await renderWithLicence(() => new Promise(() => {}));
+    expect(google(container)).not.toBeNull();
+    expect(loadGoogle).toHaveBeenCalled();
+  });
+
+  it('no key shows the buttons without asking Polar', async () => {
+    const checkLicence = vi.fn(async () => 'valid' as const);
+    const { container } = await renderWithLicence(checkLicence, '');
+    expect(checkLicence).not.toHaveBeenCalled();
+    expect(google(container)).toBeNull();
+  });
+
+  it('the canvas notes a rejected key', async () => {
+    const view = render(
+      <ReviewSpotlight
+        settings={{ ...settings, licenceKey: 'BAD' }}
+        isCanvas
+        allowed={PRO_LAYOUTS}
+        renderers={PRO_RENDERERS}
+        checkLicence={async () => 'invalid'}
+      />,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(view.container.textContent).toContain('This licence key isn’t valid');
+  });
+});

@@ -100,3 +100,12 @@ describe('Framer entries', () => {
     expect(container.querySelectorAll('a')).toHaveLength(2);
   });
 });
+
+describe('licence key control', () => {
+  it('Pro has a Licence key control; Free has none', () => {
+    const control = registeredControls.get(ReviewSpotlightPro)!.licenceKey as { type: string; title: string };
+    expect(control.type).toBe('string');
+    expect(control.title).toBe('Licence key');
+    expect(registeredControls.get(ReviewSpotlightFree)).not.toHaveProperty('licenceKey');
+  });
+});

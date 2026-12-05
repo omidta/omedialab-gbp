@@ -41,6 +41,12 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
     leaveLabel: { type: ControlType.String, title: 'Review label', defaultValue: DEFAULTS.leaveLabel },
   };
   if (allowed.some((l) => GOOGLE_LAYOUTS.includes(l))) {
+    controls.licenceKey = {
+      type: ControlType.String,
+      title: 'Licence key',
+      placeholder: 'RSPRO-…',
+      description: 'From your purchase confirmation email. One licence covers one website.',
+    };
     controls.showButtons = {
       type: ControlType.Boolean,
       title: 'Buttons',

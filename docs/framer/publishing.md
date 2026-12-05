@@ -62,4 +62,9 @@ Each purchase includes a Polar licence key with an activation limit of 1, and th
 
 **What a key can and can't do.** A Framer code component runs in the visitor's browser. Any check there can be read and removed by someone who copies the code, and a Component URL can be passed on. A key check makes sharing harder; it can't make it impossible.
 
-**How the component checks the key** is being decided; see the design question in the conversation of 2026-12-05. Whatever the design, the check fails open: if Polar can't be reached, the buyer's live site keeps showing Pro.
+**How the component checks the key.** Pro has a **Licence key** control. On the published site, Pro asks Polar's public validate endpoint whether the key is genuine and not revoked, refunded, disabled or expired, and caches the answer in each visitor's browser for a day.
+
+- No key, or a key Polar rejects: Pro's Google boxes show the review buttons instead, and the editor shows a note. Map, badge and buttons work regardless (they're in Free anyway).
+- Polar unreachable, slow or erroring: Pro keeps working (fails open), and shows Google's boxes while the check runs, so there's no flash of buttons.
+- The check confirms a purchase; it doesn't stop one key being used on several sites. That rests on the licence terms.
+- The check stays off until the Polar organisation ID is set in `framer/src/core/licence.ts` (`POLAR_ORGANIZATION_ID`). Before Pro ships with it, test the check against Polar's sandbox from a published page: Polar's docs don't say whether the endpoint accepts browser requests from other sites (CORS).
