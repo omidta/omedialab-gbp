@@ -33,7 +33,7 @@ jobs:
         env: [dev, prod]
     env:
       # A leg whose role variable is not set yet skips every step instead of failing.
-      DIFF_ROLE: ${{ matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV || vars.AWS_DIFF_ROLE_PROD }}
+      DIFF_ROLE: ${{ (matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV) || (matrix.env == 'prod' && vars.AWS_DIFF_ROLE_PROD) || '' }}
     steps:
       - if: env.DIFF_ROLE != ''
         uses: actions/checkout@v4
@@ -47,9 +47,11 @@ jobs:
       - if: env.DIFF_ROLE != ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV || vars.AWS_DIFF_ROLE_PROD }}
+          role-to-assume: ${{ env.DIFF_ROLE }}
           aws-region: ap-southeast-2
+      # pipefail: without an explicit shell, a failing cdk diff would be hidden behind tee's exit code.
       - if: env.DIFF_ROLE != ''
+        shell: bash
         run: npx cdk diff -c env=${{ matrix.env }} --all 2>&1 | tee diff.txt
       - name: Post or update the PR comment
         if: env.DIFF_ROLE != '' && !cancelled()

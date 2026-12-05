@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-type Step = { run?: string; uses?: string; with?: Record<string, unknown>; env?: Record<string, unknown> };
+type Step = { run?: string; shell?: string; uses?: string; with?: Record<string, unknown>; env?: Record<string, unknown> };
 type Job = {
   if?: string;
+  env?: Record<string, string>;
   permissions?: Record<string, string>;
   strategy?: { matrix?: Record<string, unknown> };
   steps: Step[];
@@ -17,9 +18,16 @@ const rawCi = read('ci.yml');
 const deploy = parse(rawDeploy) as Workflow;
 const ci = parse(rawCi) as Workflow;
 
+/** One job, or a thrown error naming it. */
+function job(doc: Workflow, name: string): Job {
+  const found = doc.jobs[name];
+  if (!found) throw new Error(`no job ${name}`);
+  return found;
+}
+
 /** The `run:` strings of one job, trimmed. */
-function runs(doc: Workflow, job: string): string[] {
-  return doc.jobs[job].steps.flatMap((s) => (s.run ? [s.run.trim()] : []));
+function runs(doc: Workflow, name: string): string[] {
+  return job(doc, name).steps.flatMap((s) => (s.run ? [s.run.trim()] : []));
 }
 
 describe('deploy workflow', () => {
@@ -36,7 +44,7 @@ describe('deploy workflow', () => {
 
 describe('ci diff job', () => {
   it('diffs dev and prod on same-repo pull requests only', () => {
-    const diff = ci.jobs.diff;
+    const diff = job(ci, 'diff');
     expect(diff.if).toContain("github.event_name == 'pull_request'");
     expect(diff.if).toContain('github.event.pull_request.head.repo.full_name == github.repository');
     expect(diff.permissions).toMatchObject({ 'id-token': 'write', 'pull-requests': 'write', contents: 'read' });
@@ -44,12 +52,20 @@ describe('ci diff job', () => {
     expect(JSON.stringify(diff.steps)).toContain('npx cdk diff -c env=${{ matrix.env }}');
   });
 
-  it('assumes the diff role for the matrix environment', () => {
-    const creds = ci.jobs.diff.steps.find((s) => s.uses?.startsWith('aws-actions/configure-aws-credentials'));
-    expect(String(creds?.with?.['role-to-assume'])).toMatch(/AWS_DIFF_ROLE_DEV/);
-    expect(String(creds?.with?.['role-to-assume'])).toMatch(/AWS_DIFF_ROLE_PROD/);
+  it("picks each leg's own diff role and never falls through to the other", () => {
+    const role = job(ci, 'diff').env?.DIFF_ROLE ?? '';
+    expect(role).toContain("matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV");
+    expect(role).toContain("matrix.env == 'prod' && vars.AWS_DIFF_ROLE_PROD");
+    expect(role).toMatch(/\|\| ''\s*}}$/);
+    const creds = job(ci, 'diff').steps.find((s) => s.uses?.startsWith('aws-actions/configure-aws-credentials'));
+    expect(creds?.with?.['role-to-assume']).toBe('${{ env.DIFF_ROLE }}');
+  });
+
+  it('fails the diff step when cdk diff fails, despite the tee', () => {
+    const step = job(ci, 'diff').steps.find((s) => s.run?.includes('npx cdk diff'));
+    expect(step?.shell === 'bash' || step?.run?.includes('set -o pipefail')).toBe(true);
   });
 
   it('posts the diff as a PR comment headed with the environment', () =>
-    expect(JSON.stringify(ci.jobs.diff.steps)).toContain('cdk diff (${{ matrix.env }})'));
+    expect(JSON.stringify(job(ci, 'diff').steps)).toContain('cdk diff (${{ matrix.env }})'));
 });
