@@ -33,7 +33,7 @@ for (const { name, title } of ENTRIES) {
     logLevel: 'silent',
   });
   const code = toFramerDefaultExport(result.outputFiles[0].text, name);
-  const header = `// ${title} ${version}, for Google reviews. Built from O'Media Lab's source; edit the source, not this file.\n`;
+  const header = `// ${title} ${version}, for Google reviews. Built from O’Media Lab’s source; edit the source, not this file.\n`;
   writeFileSync(join(here, 'dist', `${name}.tsx`), header + code);
 }
 

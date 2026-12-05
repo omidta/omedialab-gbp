@@ -1,0 +1,66 @@
+# Review Spotlight setup guide
+
+Review Spotlight shows your business’s Google rating and reviews on your Framer site. It needs two things from you: a Google API key and your place ID. Setup takes about 15 minutes. Your key stays in your own Google account, and so does the bill.
+
+## 1. Create a Google Cloud project with billing
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a Google Cloud project, for example “My site widgets”.
+2. Turn on billing for the project (**Billing → Link a billing account**). Google requires a card even when your use stays inside the free allowance.
+
+## 2. Enable the APIs
+
+In **APIs & Services → Library**, enable:
+
+- **Maps JavaScript API**: loads Google’s Places boxes (Pro layouts).
+- **Places API (New)**: the data behind those boxes.
+- **Maps Embed API**: the map layout.
+- **Places UI Kit API**: Google’s reference asks for this too for the Pro boxes. Enable it if it’s listed.
+
+## 3. Create a key and restrict it
+
+1. In **APIs & Services → Credentials**, choose **Create credentials → API key**.
+2. **Restrict the key** before you use it:
+   - **Application restrictions → Websites**: add your domain, for example `https://www.example.com/*` and `https://example.com/*`. Add your Framer staging domain only if you want the live boxes there too.
+   - **API restrictions → Restrict key**: tick only the APIs from step 2.
+3. Copy the key. It starts with `AIza`.
+
+A key restricted to your domain is safe in a public page: Google refuses it anywhere else.
+
+## 4. Find your place ID
+
+Open [Google’s Place ID Finder](https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder), search for your business, and copy the ID. It usually starts with `ChIJ`.
+
+## 5. Paste both into the component
+
+1. Drop **Review Spotlight Free** or **Review Spotlight Pro** onto your page.
+2. Paste the key into **Google API key** and the ID into **Place ID**.
+3. Pick a layout, then set your colours, font and corner radius.
+4. Publish.
+
+## What you see where
+
+- **In the Framer editor** you see a preview with placeholder data (“Business name”, 4.9 stars, 87 reviews) in your colours and font. Google refuses your key on Framer’s editor domain, and the preview keeps your free allowance for real visitors.
+- **In Framer’s preview window and on your published site** the component loads Google. If Google refuses the key there (for example on a domain you didn’t add), it shows the “See all reviews” and “Leave a review” buttons instead, so visitors always get a way to your reviews.
+
+## What it costs
+
+| Layout | Google charge |
+|---|---|
+| Buttons | None. They are plain links to Google. |
+| Map | None. The Maps Embed API has no charge and no limit. |
+| Full box (Pro) | One Places UI Kit load per page view. The first 10,000 loads a month are free per billing account, then about USD 1 per 1,000. |
+| Compact card and strip (Pro) | One load per page view. I expect the same free 10,000 a month; Google doesn’t list the compact box among its higher-priced elements. Check your first month’s billing report. |
+
+Source: Google Maps Platform pricing, checked December 2026. Prices change, so check [Google’s pricing page](https://mapsplatform.google.com/pricing/) before you launch.
+
+To be safe, set a budget alert in **Billing → Budgets & alerts**.
+
+## Troubleshooting
+
+- **Buttons show instead of the box:** the key doesn’t allow this domain, or an API from step 2 isn’t enabled. Fix the key in the Cloud console; the change can take a few minutes.
+- **The editor shows “This place ID looks wrong”:** copy the ID again from the Place ID Finder, without spaces.
+- **Nothing shows on the live site:** the place ID is empty.
+
+Questions or setup help: [NEED: contact link or email for buyer support]
+
+Checked by Omid.
