@@ -162,7 +162,7 @@ paths:
       operationId: getPublicReviews
       summary: Live reviews for browsers (reached through CloudFront only)
       description: >
-        No API key. Always `Cache-Control: no-store`. Non-ok statuses are HTTP 200 with
+        No API key. `ok` responses send `Cache-Control: private, max-age=300` (the visitor's browser only); every other status sends `no-store`. Non-ok statuses are HTTP 200 with
         `reviews: []` and `reviewLink` set; they do not count against quota. Unknown or deleted keys
         return 404. A business with allowedOrigins rejects other Origins with 403 origin_not_allowed.
       security: []

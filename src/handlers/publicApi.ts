@@ -26,6 +26,11 @@ export const PUBLIC_ROUTES = [
 const ROUTE_RE = /^\/v1\/public\/([^/]+)\/(reviews|review-link)\/?$/;
 const PUBLIC_KEY_RE = /^pk_[A-Za-z0-9]{24}$/;
 const OPEN_CORS = { 'Access-Control-Allow-Origin': '*' };
+/**
+ * Lets one visitor's browser reuse ok reviews for 5 minutes while they move between pages.
+ * `private` keeps it out of CloudFront and any shared cache; other statuses stay no-store.
+ */
+const BROWSER_CACHE = { 'Cache-Control': 'private, max-age=300' };
 
 export function createPublicHandler(deps: PublicDeps) {
   type Trace = { businessId?: string; route?: string; reviewStatus?: string };
@@ -57,7 +62,7 @@ export function createPublicHandler(deps: PublicDeps) {
     if (route === 'review-link') return json(200, { url: reviewLink(business.placeId) }, cors);
     const reviews = await deps.getReviews(business);
     trace.reviewStatus = reviews.status;
-    return json(200, reviews, cors);
+    return json(200, reviews, reviews.status === 'ok' ? { ...cors, ...BROWSER_CACHE } : cors);
   };
 
   // Any failure (including an unreadable origin secret) fails closed with a generic 500.

@@ -173,7 +173,7 @@ Plans are config (a JSON file in the repo, deployed with the stack), not code. T
   - `internal-api` (registry, search, server reads)
   - `public-api` (public reads, review link)
   - v2: `bp-sync` (scheduled by EventBridge, fans out through SQS), `oauth-callback`
-- **Caching:** no server-side caching of Places content in v1. Responses send `Cache-Control: no-store`. Whether a short HTTP cache is allowed under Places terms is an open item, and allowing one later would be a header change.
+- **Caching:** no server-side caching of Places content in v1. `ok` public reviews send `Cache-Control: private, max-age=300`, so only the visitor's own browser may reuse them for 5 minutes. Everything else sends `no-store`. (Owner decision 2026-12-05; whether this fits the Places terms is still unconfirmed.)
 - **Monitoring:**
   - CloudWatch logs (no review text or reviewer names logged)
   - alarms on Google error rate and on the daily spend cap

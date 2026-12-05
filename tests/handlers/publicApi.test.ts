@@ -143,11 +143,17 @@ describe('GET /v1/public/{publicKey}/reviews', () => {
     expect(body(r)).toMatchObject({ status: 'suspended', reviews: [], reviewLink: expect.stringContaining(biz.placeId) });
   });
 
-  it('ok responses carry Cache-Control: no-store and JSON', async () => {
+  it('non-ok reviews are not cached, so the widget recovers on the next view', async () => {
+    app.getReviews.mockImplementation(async (b) => emptyResponse('quota_exceeded', b.placeId, new Date()));
+    const r = await run(app.handler, ev(`/v1/public/${PK}/reviews`));
+    expect(r.headers).toMatchObject({ 'Cache-Control': 'no-store' });
+  });
+
+  it("ok reviews may be kept 5 minutes by the visitor's browser only (private), never by CloudFront", async () => {
     const r = await run(app.handler, ev(`/v1/public/${PK}/reviews`));
     expect(r.statusCode).toBe(200);
     expect(body(r).status).toBe('ok');
-    expect(r.headers).toMatchObject({ 'Cache-Control': 'no-store', 'Content-Type': 'application/json' });
+    expect(r.headers).toMatchObject({ 'Cache-Control': 'private, max-age=300', 'Content-Type': 'application/json' });
     expect(app.getReviews).toHaveBeenCalledWith(expect.objectContaining({ businessId: 'biz_1' }));
   });
 
