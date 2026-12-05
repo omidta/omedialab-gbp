@@ -40,9 +40,8 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_DEV }}
           aws-region: ap-southeast-2
-      # CDK's default approval level is kept on purpose: a change that broadens IAM permissions
-      # stops the job (no TTY to confirm) and must be deployed by hand after a human has read it.
-      - run: npx cdk deploy -c env=dev --all
+      # Approval happens on the PR: the CI `diff` job posts `cdk diff` there, and merging approves it.
+      - run: npx cdk deploy -c env=dev --all --require-approval never
 
   deploy-prod:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'prod'
@@ -63,4 +62,5 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_PROD }}
           aws-region: ap-southeast-2
-      - run: npx cdk deploy -c env=prod --all
+      # Approved on the PR (posted diff) and again through the prod environment's reviewers.
+      - run: npx cdk deploy -c env=prod --all --require-approval never

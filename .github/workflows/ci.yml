@@ -16,3 +16,55 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npx cdk synth -c env=dev --quiet
+
+  # Posts `cdk diff` for dev and prod on the PR, so the change is read before merge.
+  # Merging is the approval: deploy.yml then runs with --require-approval never.
+  # Fork PRs are skipped: they get no OIDC token for this repo's AWS roles.
+  diff:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      pull-requests: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    env:
+      # A leg whose role variable is not set yet skips every step instead of failing.
+      DIFF_ROLE: ${{ matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV || vars.AWS_DIFF_ROLE_PROD }}
+    steps:
+      - if: env.DIFF_ROLE != ''
+        uses: actions/checkout@v4
+      - if: env.DIFF_ROLE != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.DIFF_ROLE != ''
+        run: npm ci
+      - if: env.DIFF_ROLE != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ matrix.env == 'dev' && vars.AWS_DIFF_ROLE_DEV || vars.AWS_DIFF_ROLE_PROD }}
+          aws-region: ap-southeast-2
+      - if: env.DIFF_ROLE != ''
+        run: npx cdk diff -c env=${{ matrix.env }} --all 2>&1 | tee diff.txt
+      - name: Post or update the PR comment
+        if: env.DIFF_ROLE != '' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEADING: "### cdk diff (${{ matrix.env }})"
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          touch diff.txt
+          { echo "$HEADING"; echo; echo '```'; tail -c 60000 diff.txt; echo '```'; } > body.md
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$HEADING\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file body.md
+          fi
