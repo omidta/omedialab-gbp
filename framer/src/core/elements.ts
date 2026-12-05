@@ -10,3 +10,4 @@ export const ALL_CONTENT = 'gmp-place-all-content';
 export const STANDARD_CONTENT = 'gmp-place-standard-content';
 /** Fired when Google refuses the request (key not allowed, API not enabled). Does not bubble. */
 export const ERROR_EVENT = 'gmp-error';
+export const LOAD_EVENT = 'gmp-load';

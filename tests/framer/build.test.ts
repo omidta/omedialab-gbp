@@ -39,6 +39,10 @@ describe('framer build', () => {
     expect(read(FILES[1]!)).toMatch(/^\/\/ @ts-nocheck\n\/\/ Review Spotlight Pro .*for Google reviews/);
   });
 
+  it('writes LF line endings even when the sources are checked out with CRLF', () => {
+    for (const f of FILES) expect(read(f)).not.toContain('\r');
+  });
+
   it('keeps JSX syntax, which Framer needs to detect a code component', () => {
     expect(read(FILES[0]!)).toContain('<ReviewSpotlight');
     expect(read(FILES[1]!)).toContain('<ReviewSpotlight');

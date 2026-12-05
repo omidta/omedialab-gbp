@@ -39,6 +39,17 @@ describe('Review Spotlight buyer docs', () => {
     expect(guide).toMatch(/preview/i);
   });
 
+  it('the guide makes Places UI Kit a required API for Pro, not an optional one', () => {
+    expect(guide).toMatch(/\*\*Places UI Kit API\*\*: required/);
+    expect(guide).not.toMatch(/if it[’']s listed/);
+  });
+
+  it('the guide describes the neutral placeholder and that Framer’s Preview shows it too', () => {
+    expect(guide).not.toMatch(/87 reviews|4\.9 stars|Business name/);
+    expect(guide).toContain('Your business');
+    expect(guide).toMatch(/Preview window[^.]*placeholder/i);
+  });
+
   it('the listing says "for Google reviews" and never names the product "Google Reviews"', () => {
     expect(listing).toContain('for Google reviews');
     expect(listing).not.toMatch(/Google Reviews/);

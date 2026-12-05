@@ -74,7 +74,7 @@ function addScript(w: GoogleWindow, apiKey: string): Promise<void> {
     };
     const params = new URLSearchParams({
       key: apiKey,
-      v: 'quarterly',
+      v: 'weekly',
       libraries: 'places',
       loading: 'async',
       callback,

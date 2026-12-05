@@ -14,7 +14,7 @@ In **APIs & Services → Library**, enable:
 - **Maps JavaScript API**: loads Google’s Places boxes (Pro layouts).
 - **Places API (New)**: the data behind those boxes.
 - **Maps Embed API**: the map layout.
-- **Places UI Kit API**: Google’s reference asks for this too for the Pro boxes. Enable it if it’s listed.
+- **Places UI Kit API**: required for the Pro boxes. Without it they can’t load, and the component shows only the buttons.
 
 ## 3. Create a key and restrict it
 
@@ -39,8 +39,8 @@ Open [Google’s Place ID Finder](https://developers.google.com/maps/documentati
 
 ## What you see where
 
-- **In the Framer editor** you see a preview with placeholder data (“Business name”, 4.9 stars, 87 reviews) in your colours and font. Google refuses your key on Framer’s editor domain, and the preview keeps your free allowance for real visitors.
-- **In Framer’s preview window and on your published site** the component loads Google. If Google refuses the key there (for example on a domain you didn’t add), it shows the “See all reviews” and “Leave a review” buttons instead, so visitors always get a way to your reviews.
+- **In the Framer editor and Framer’s Preview window** you see a placeholder (“Your business”, grey stars, “Rating from Google”) in your colours and font. Your real name and rating appear only on the published site. Framer’s editor and Preview run on a domain every Framer user shares, so your key shouldn’t allow it, and the placeholder keeps your free allowance for real visitors.
+- **On your published site** the component loads Google. If Google refuses the key there (for example on a domain you didn’t add), or the box doesn’t load within about 12 seconds, it shows the “See all reviews” and “Leave a review” buttons instead, so visitors always get a way to your reviews.
 
 ## What it costs
 
@@ -57,7 +57,7 @@ To be safe, set a budget alert in **Billing → Budgets & alerts**.
 
 ## Troubleshooting
 
-- **Buttons show instead of the box:** the key doesn’t allow this domain, or an API from step 2 isn’t enabled. Fix the key in the Cloud console; the change can take a few minutes.
+- **Buttons show instead of the box:** the key doesn’t allow this domain, or an API from step 2 isn’t enabled (most often Places UI Kit API). Fix the key in the Cloud console; the change can take a few minutes.
 - **The editor shows “This place ID looks wrong”:** copy the ID again from the Place ID Finder, without spaces.
 - **Nothing shows on the live site:** the place ID is empty.
 

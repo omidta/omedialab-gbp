@@ -3,10 +3,12 @@ import type { Layout, SpotlightSettings } from '../core/settings.js';
 import { baseStyle } from './base.js';
 import { ReviewButtons } from './ReviewButtons.js';
 
-// Shown only in the Framer editor canvas. Draws the chosen layout with placeholder data,
-// so buyers see their colours, font and corners without loading Google.
+// Shown in the Framer editor canvas and Preview window. Draws the chosen layout with neutral
+// placeholder data, so buyers see their colours, font and corners without loading Google, and no
+// made-up rating can be mistaken for their own.
 
-export const PREVIEW_LABEL = 'Preview: live Google data appears on the published site';
+export const PREVIEW_LABEL = 'Placeholder: your real name and rating appear on the published site';
+const PLACEHOLDER_STAR = '#B8C2C2';
 
 const HELP: Record<string, string> = {
   'Add your Google API key': 'https://console.cloud.google.com/google/maps-apis/credentials',
@@ -89,7 +91,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         >
           <div style={{ position: 'absolute', left: 14, top: 14, background: '#FFFFFF', borderRadius: 6, padding: 12 }}>
             <Name size={15} />
-            <Rating s={s} />
+            <Rating />
           </div>
         </div>
       );
@@ -98,7 +100,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         <Column>
           <div style={box}>
             <Name size={22} />
-            <Rating s={s} />
+            <Rating />
             <Meta />
             <Attribution />
           </div>
@@ -110,7 +112,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         <div style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
           <div style={{ flex: '1 1 320px' }}>
             <Name size={18} />
-            <Rating s={s} />
+            <Rating />
             <Attribution />
           </div>
           {buttons && <div style={{ flex: '0 1 400px' }}>{buttons}</div>}
@@ -121,12 +123,12 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         <Column>
           <div style={box}>
             <Name size={22} />
-            <Rating s={s} />
+            <Rating />
             <Meta />
             {[1, 2].map((i) => (
               <div key={i} style={{ borderTop: `1px solid ${s.borderColor}`, marginTop: 14, paddingTop: 14 }}>
                 <div style={{ fontWeight: 500 }}>Reviewer name</div>
-                <Stars s={s} />
+                <Stars />
                 <div style={{ fontSize: 14, opacity: 0.8 }}>Review text from Google appears here.</div>
               </div>
             ))}
@@ -143,23 +145,22 @@ function Column({ children }: { children: ReactNode }) {
 }
 
 function Name({ size }: { size: number }) {
-  return <div style={{ fontSize: size, fontWeight: 500 }}>Business name</div>;
+  return <div style={{ fontSize: size, fontWeight: 500 }}>Your business</div>;
 }
 
-function Stars({ s }: { s: SpotlightSettings }) {
+function Stars() {
   return (
-    <span style={{ color: s.primaryColor, letterSpacing: 1 }} aria-label="5 out of 5 stars">
+    <span style={{ color: PLACEHOLDER_STAR, letterSpacing: 1 }} aria-label="Placeholder stars">
       ★★★★★
     </span>
   );
 }
 
-function Rating({ s }: { s: SpotlightSettings }) {
+function Rating() {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 15, margin: '4px 0' }}>
-      <span>4.9</span>
-      <Stars s={s} />
-      <span style={{ opacity: 0.75 }}>87 reviews</span>
+      <Stars />
+      <span style={{ opacity: 0.75 }}>Rating from Google</span>
     </div>
   );
 }

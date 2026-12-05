@@ -32,7 +32,8 @@ for (const { name, title } of ENTRIES) {
     write: false,
     logLevel: 'silent',
   });
-  const code = toFramerDefaultExport(result.outputFiles[0].text, name);
+  // jsx 'preserve' copies JSX as written, so a CRLF checkout would leak \r into the file: normalise to LF.
+  const code = toFramerDefaultExport(result.outputFiles[0].text.replace(/\r\n?/g, '\n'), name);
   // Framer type-checks code files; the bundled output is plain JavaScript, so skip that check.
   const header = `// @ts-nocheck\n// ${title} ${version}, for Google reviews. Built from O’Media Lab’s source; edit the source, not this file.\n`;
   writeFileSync(join(here, 'dist', `${name}.tsx`), header + code);

@@ -43,7 +43,7 @@ describe('ReviewSpotlight root', () => {
         loadGoogle={loadGoogle}
       />,
     );
-    expect(container.textContent).toContain('Preview: live Google data appears on the published site');
+    expect(container.textContent).toContain('Placeholder: your real name and rating appear on the published site');
     expect(google(container)).toBeNull();
     expect(loadGoogle).not.toHaveBeenCalled();
   });

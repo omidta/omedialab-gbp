@@ -33,7 +33,8 @@ describe('loadPlaces', () => {
     expect(scripts()).toHaveLength(1);
     const src = scripts()[0]!.src;
     expect(src).toContain('key=K');
-    expect(src).toContain('v=quarterly');
+    // quarterly (v66) throws inside Google's places.js before any request; weekly works.
+    expect(src).toContain('v=weekly');
     expect(src).toContain('libraries=places');
   });
 

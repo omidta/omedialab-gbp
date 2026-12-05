@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RENDER_TIMEOUT_MS } from '../../framer/src/layouts/useGmpError.js';
 import { normalizeSettings } from '../../framer/src/core/settings.js';
 import { CompactCard } from '../../framer/src/layouts/CompactCard.js';
 import { CompactStrip } from '../../framer/src/layouts/CompactStrip.js';
@@ -120,14 +121,45 @@ describe('layouts', () => {
     }
   });
 
-  it('Preview shows placeholder data, the preview label and each note', () => {
+  it('Google layouts fall back when Google never says it loaded', () => {
+    vi.useFakeTimers();
+    try {
+      for (const C of [CompactCard, CompactStrip, FullBox]) {
+        let called = 0;
+        render(<C s={s} onError={() => called++} />);
+        act(() => vi.advanceTimersByTime(RENDER_TIMEOUT_MS - 1));
+        expect(called).toBe(0);
+        act(() => vi.advanceTimersByTime(2));
+        expect(called).toBe(1);
+        cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Google layouts keep the box once Google says it loaded', () => {
+    vi.useFakeTimers();
+    try {
+      let called = 0;
+      const { container } = render(<CompactCard s={s} onError={() => called++} />);
+      container.querySelector('[data-google-element]')!.dispatchEvent(new Event('gmp-load'));
+      act(() => vi.advanceTimersByTime(RENDER_TIMEOUT_MS * 2));
+      expect(called).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Preview shows neutral placeholder data (no made-up rating), the label and each note', () => {
     const { container } = render(
       <Preview s={s} layout="compactCard" notes={['Add your Google API key', 'Add your place ID']} />,
     );
     const text = container.textContent ?? '';
-    expect(text).toContain('Business name');
-    expect(text).toContain('87 reviews');
-    expect(text).toContain('Preview: live Google data appears on the published site');
+    expect(text).toContain('Your business');
+    expect(text).toContain('Rating from Google');
+    expect(text).not.toMatch(/\d\.\d|\d+ reviews|Business name/);
+    expect(text).toContain('Placeholder: your real name and rating appear on the published site');
     expect(text).toContain('Add your Google API key');
     expect(text).toContain('Add your place ID');
     expect(container.querySelector('[data-google-element]')).toBeNull();

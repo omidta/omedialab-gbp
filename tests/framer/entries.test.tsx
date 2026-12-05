@@ -42,18 +42,18 @@ describe('Framer entries', () => {
   it('thumbnail counts as canvas', () => {
     setRenderTarget('THUMBNAIL');
     const { container } = render(<ReviewSpotlightPro apiKey="K" placeId={PLACE} layout="fullBox" />);
-    expect(container.textContent).toContain('Preview: live Google data appears on the published site');
+    expect(container.textContent).toContain('Placeholder: your real name and rating appear on the published site');
     expect(loadPlaces).not.toHaveBeenCalled();
   });
 
   it('canvas renders the preview and makes no Google load', () => {
     setRenderTarget('CANVAS');
     const { container } = render(<ReviewSpotlightPro apiKey="K" placeId={PLACE} layout="compactCard" />);
-    expect(container.textContent).toContain('Preview');
+    expect(container.textContent).toContain('Placeholder');
     expect(loadPlaces).not.toHaveBeenCalled();
   });
 
-  it('preview mode behaves like the live site', async () => {
+  it('preview mode off framercanvas.com (the published site) behaves like the live site', async () => {
     setRenderTarget('PREVIEW');
     const { container } = render(<ReviewSpotlightPro apiKey="K" placeId={PLACE} layout="fullBox" />);
     await act(async () => {
