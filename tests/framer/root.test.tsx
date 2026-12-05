@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { KeyConflictError } from '../../framer/src/core/googleLoader.js';
+import { PRO_LAYOUTS } from '../../framer/src/core/settings.js';
+import { PRO_RENDERERS } from '../../framer/src/renderers.js';
+import { ReviewSpotlight } from '../../framer/src/ReviewSpotlight.js';
+
+const PLACE = 'ChIJN1t_tDeuEmsRUsoyG83frY4';
+const settings = { apiKey: 'K', placeId: PLACE, layout: 'fullBox' as const };
+
+afterEach(cleanup);
+
+async function renderLive(loadGoogle: (key: string) => Promise<void>) {
+  const view = render(
+    <ReviewSpotlight
+      settings={settings}
+      isCanvas={false}
+      allowed={PRO_LAYOUTS}
+      renderers={PRO_RENDERERS}
+      loadGoogle={loadGoogle}
+    />,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  return view;
+}
+
+const google = (c: HTMLElement) => c.querySelector('gmp-place-details');
+const linkCount = (c: HTMLElement) => c.querySelectorAll('a').length;
+
+describe('ReviewSpotlight root', () => {
+  it('root renders the preview in the canvas and never calls loadPlaces', () => {
+    const loadGoogle = vi.fn(async () => {});
+    const { container } = render(
+      <ReviewSpotlight
+        settings={settings}
+        isCanvas
+        allowed={PRO_LAYOUTS}
+        renderers={PRO_RENDERERS}
+        loadGoogle={loadGoogle}
+      />,
+    );
+    expect(container.textContent).toContain('Preview: live Google data appears on the published site');
+    expect(google(container)).toBeNull();
+    expect(loadGoogle).not.toHaveBeenCalled();
+  });
+
+  it('root on the live site renders the Google layout after loadPlaces resolves', async () => {
+    const loadGoogle = vi.fn(async () => {});
+    const { container } = await renderLive(loadGoogle);
+    expect(loadGoogle).toHaveBeenCalledWith('K');
+    expect(google(container)).not.toBeNull();
+    expect(container.textContent).not.toContain('Preview');
+  });
+
+  it('falls back to buttons when loadPlaces rejects', async () => {
+    const { container } = await renderLive(async () => {
+      throw new Error('refused');
+    });
+    expect(google(container)).toBeNull();
+    expect(linkCount(container)).toBe(2);
+  });
+
+  it('falls back to buttons when the element fires gmp-error', async () => {
+    const { container } = await renderLive(async () => {});
+    act(() => {
+      google(container)!.dispatchEvent(new Event('gmp-error'));
+    });
+    expect(google(container)).toBeNull();
+    expect(linkCount(container)).toBe(2);
+  });
+
+  it('KeyConflictError falls back to buttons', async () => {
+    const { container } = await renderLive(async () => {
+      throw new KeyConflictError();
+    });
+    expect(google(container)).toBeNull();
+    expect(linkCount(container)).toBe(2);
+  });
+
+  it('a live page without a place ID renders nothing', () => {
+    const { container } = render(
+      <ReviewSpotlight settings={{ apiKey: 'K' }} isCanvas={false} allowed={PRO_LAYOUTS} renderers={PRO_RENDERERS} />,
+    );
+    expect(container.innerHTML).toBe('');
+  });
+});
