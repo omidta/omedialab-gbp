@@ -134,7 +134,11 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
               <Attribution />
             </div>
           </div>
-          {buttons && <div style={{ flex: '0 1 340px' }}>{buttons}</div>}
+          {s.showButtons && (
+            <div style={{ flex: '0 1 auto' }}>
+              <ReviewButtons s={s} inline />
+            </div>
+          )}
         </div>
       );
     case 'fullBox':

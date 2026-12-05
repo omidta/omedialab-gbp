@@ -4,17 +4,21 @@ import type { LayoutProps } from './types.js';
 
 const FOCUS_CSS = '.rs-link:focus-visible{outline:2px solid var(--rs-focus);outline-offset:2px}';
 
-/** "See all reviews" and "Leave a review": plain links to Google, so they cost nothing. */
-export function ReviewButtons({ s }: LayoutProps) {
+/**
+ * "See all reviews" and "Leave a review": plain links to Google, so they cost nothing.
+ * `inline` sizes each button to its label so the pair stays in one row beside other content.
+ */
+export function ReviewButtons({ s, inline = false }: LayoutProps & { inline?: boolean }) {
   const radius = `${Math.min(s.radius, 8)}px`;
   const common: CSSProperties = {
-    flex: '1 1 180px',
+    flex: inline ? '1 1 auto' : '1 1 180px',
+    ...(inline ? { whiteSpace: 'nowrap' } : {}),
     minHeight: '44px',
     boxSizing: 'border-box',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '12px 18px',
+    padding: inline ? '10px 14px' : '12px 18px',
     borderRadius: radius,
     fontWeight: 500,
     fontSize: '15px',

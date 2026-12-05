@@ -53,8 +53,8 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
         </Compact>
       </div>
       {s.showButtons && (
-        <div style={{ flex: '0 1 340px', minWidth: 0 }}>
-          <ReviewButtons s={s} />
+        <div style={{ flex: '0 1 auto', minWidth: 0 }}>
+          <ReviewButtons s={s} inline />
         </div>
       )}
     </div>

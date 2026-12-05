@@ -245,6 +245,31 @@ describe('layouts', () => {
     expect(panel.style.flexWrap).toBe('wrap');
   });
 
+  it('the minimal strip keeps its two buttons in one row, live and in the preview', () => {
+    const { container: live } = render(<MinimalStrip s={s} />);
+    const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
+    for (const c of [live, preview]) {
+      const [a, b] = links(c);
+      // Each button hugs its label instead of claiming 180px, and never breaks onto two lines.
+      for (const link of [a!, b!]) {
+        expect(link.style.flex).toBe('1 1 auto');
+        expect(link.style.whiteSpace).toBe('nowrap');
+        // Tighter sides so both fit in one row on a 390px phone (about 287px for the pair).
+        expect(link.style.padding).toBe('10px 14px');
+      }
+      // The group is as wide as both buttons, so they sit side by side; it moves under Google's box when space runs out.
+      expect(a!.parentElement!.parentElement!.style.flex).toBe('0 1 auto');
+    }
+  });
+
+  it('other layouts keep the full-width 180px buttons', () => {
+    const { container } = render(<ReviewButtons s={s} />);
+    for (const a of links(container)) {
+      expect(a.style.flex).toBe('1 1 180px');
+      expect(a.style.whiteSpace).toBe('');
+    }
+  });
+
   it('FullBox is capped at 400px wide and scrolls its reviews inside 560px', () => {
     const { container } = render(<FullBox s={s} />);
     const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
