@@ -128,13 +128,13 @@ describe('layouts', () => {
     expect(links(container)).toHaveLength(2);
   });
 
-  it('MinimalStrip shows the logo inside the bordered box when one is set, and no image otherwise', () => {
+  it('MinimalStrip shows the logo inside the panel when one is set, and no image otherwise', () => {
     const withLogo = { ...s, logo: { src: 'https://example.com/logo.png', alt: 'O’Media Lab logo' } };
     const { container } = render(<MinimalStrip s={withLogo} />);
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toBe('https://example.com/logo.png');
     expect(img.getAttribute('alt')).toBe('O’Media Lab logo');
-    const card = img.parentElement!;
+    const card = img.closest<HTMLElement>('[data-rs-panel]')!;
     expect(card.contains(container.querySelector('gmp-place-details-compact'))).toBe(true);
     expect(card.style.borderRadius).toBe('8px');
     cleanup();
@@ -202,6 +202,67 @@ describe('layouts', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('each layout but the plain buttons draws one panel: floating by default, flat when asked', () => {
+    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox, ReviewBadge, MapEmbed]) {
+      const { container } = render(<C s={s} />);
+      const panels = container.querySelectorAll('[data-rs-panel]');
+      expect(panels).toHaveLength(1);
+      expect(panels[0]!.getAttribute('data-rs-panel')).toBe('floating');
+      cleanup();
+      const { container: flat } = render(<C s={{ ...s, panel: 'flat' }} />);
+      expect(flat.querySelector('[data-rs-panel]')!.getAttribute('data-rs-panel')).toBe('flat');
+      cleanup();
+    }
+    const { container } = render(<ReviewButtons s={s} />);
+    expect(container.querySelector('[data-rs-panel]')).toBeNull();
+  });
+
+  it('inside the panel Google’s box drops its own border, and lets the frosted surface show when floating', () => {
+    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+      const { container } = render(<C s={s} />);
+      const panel = container.querySelector('[data-rs-panel]')!;
+      const el = container.querySelector<HTMLElement>('[data-google-element]')!;
+      expect(panel.contains(el)).toBe(true);
+      expect(el.style.borderStyle).toBe('none');
+      expect(el.style.getPropertyValue('--gmp-mat-color-surface')).toBe('transparent');
+      cleanup();
+      const { container: flat } = render(<C s={{ ...s, panel: 'flat' }} />);
+      const flatEl = flat.querySelector<HTMLElement>('[data-google-element]')!;
+      expect(flatEl.style.getPropertyValue('--gmp-mat-color-surface')).toBe('#FFFFFF');
+      cleanup();
+    }
+  });
+
+  it('MinimalStrip keeps the logo, Google’s rating and both buttons in the one panel', () => {
+    const withLogo = { ...s, logo: { src: 'https://example.com/logo.png' } };
+    const { container } = render(<MinimalStrip s={withLogo} />);
+    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+    expect(panel.contains(container.querySelector('img'))).toBe(true);
+    expect(panel.contains(container.querySelector('gmp-place-details-compact'))).toBe(true);
+    for (const a of links(container)) expect(panel.contains(a)).toBe(true);
+    expect(panel.style.flexWrap).toBe('wrap');
+  });
+
+  it('FullBox is capped at 400px wide and scrolls its reviews inside 560px', () => {
+    const { container } = render(<FullBox s={s} />);
+    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+    expect(panel.style.maxWidth).toBe('400px');
+    const el = container.querySelector<HTMLElement>('gmp-place-details')!;
+    expect(el.style.maxHeight).toBe('560px');
+    expect(el.style.overflowY).toBe('auto');
+  });
+
+  it('Preview draws the same panel, and the full box at the same 400px cap', () => {
+    const { container } = render(<Preview s={s} layout="fullBox" notes={[]} />);
+    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+    expect(panel.getAttribute('data-rs-panel')).toBe('floating');
+    expect(panel.style.maxWidth).toBe('400px');
+    cleanup();
+    const { container: strip } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
+    const stripPanel = strip.querySelector('[data-rs-panel]')!;
+    for (const a of links(strip)) expect(stripPanel.contains(a)).toBe(true);
   });
 
   it('Preview shows neutral placeholder data (no made-up rating), the label and each note', () => {

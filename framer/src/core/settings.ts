@@ -11,6 +11,9 @@ export interface LogoImage {
 }
 export const PRO_LAYOUTS: readonly Layout[] = [...FREE_LAYOUTS, ...GOOGLE_LAYOUTS];
 
+/** floating: a frosted, see-through panel with a soft shadow. flat: solid surface and border. */
+export type Panel = 'floating' | 'flat';
+
 export interface SpotlightSettings {
   apiKey: string;
   placeId: string;
@@ -32,6 +35,7 @@ export interface SpotlightSettings {
   badgeCount: number;
   /** Pro: the Polar licence key from the buyer's purchase. */
   licenceKey: string;
+  panel: Panel;
 }
 
 export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId' | 'licenceKey'> = {
@@ -47,6 +51,7 @@ export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId' | 'licenceKe
   mapHeight: 320,
   badgeRating: 0,
   badgeCount: 0,
+  panel: 'floating',
 };
 
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -66,6 +71,7 @@ export function normalizeSettings(input: Partial<SpotlightSettings>): SpotlightS
     leaveLabel: label(input.leaveLabel, DEFAULTS.leaveLabel),
     badgeRating: Math.round(Math.min(5, Math.max(0, finite(input.badgeRating))) * 10) / 10,
     badgeCount: Math.max(0, Math.floor(finite(input.badgeCount))),
+    panel: input.panel === 'flat' ? 'flat' : 'floating',
   };
 }
 

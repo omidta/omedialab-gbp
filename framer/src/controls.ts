@@ -39,6 +39,16 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
     radius: { type: ControlType.Number, title: 'Radius', min: 0, max: 40, unit: 'px', defaultValue: DEFAULTS.radius },
     seeAllLabel: { type: ControlType.String, title: 'See-all label', defaultValue: DEFAULTS.seeAllLabel },
     leaveLabel: { type: ControlType.String, title: 'Review label', defaultValue: DEFAULTS.leaveLabel },
+    panel: {
+      type: ControlType.Enum,
+      title: 'Panel',
+      options: ['floating', 'flat'],
+      optionTitles: ['Floating', 'Flat'],
+      displaySegmentedControl: true,
+      defaultValue: DEFAULTS.panel,
+      description: 'Floating: frosted, see-through, with a soft shadow. Flat: solid surface and border.',
+      hidden: (p: Props) => (p.layout ?? DEFAULTS.layout) === 'buttons',
+    },
   };
   if (allowed.some((l) => GOOGLE_LAYOUTS.includes(l))) {
     controls.licenceKey = {

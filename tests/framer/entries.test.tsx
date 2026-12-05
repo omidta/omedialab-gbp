@@ -101,6 +101,27 @@ describe('Framer entries', () => {
   });
 });
 
+describe('panel control', () => {
+  it('both tiers offer Floating or Flat, Floating by default, hidden for the plain buttons', () => {
+    for (const C of [ReviewSpotlightFree, ReviewSpotlightPro]) {
+      const c = registeredControls.get(C)!.panel as {
+        type: string;
+        options: string[];
+        optionTitles: string[];
+        defaultValue: string;
+        hidden: (p: object) => boolean;
+      };
+      expect(c.type).toBe('enum');
+      expect(c.options).toEqual(['floating', 'flat']);
+      expect(c.optionTitles).toEqual(['Floating', 'Flat']);
+      expect(c.defaultValue).toBe('floating');
+      expect(c.hidden({ layout: 'buttons' })).toBe(true);
+      expect(c.hidden({})).toBe(true);
+      expect(c.hidden({ layout: 'badge' })).toBe(false);
+    }
+  });
+});
+
 describe('licence key control', () => {
   it('Pro has a Licence key control; Free has none', () => {
     const control = registeredControls.get(ReviewSpotlightPro)!.licenceKey as { type: string; title: string };

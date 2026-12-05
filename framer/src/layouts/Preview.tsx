@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { Layout, SpotlightSettings } from '../core/settings.js';
-import { baseStyle } from './base.js';
+import { baseStyle, panelStyle } from './base.js';
+import { FULL_BOX_MAX_WIDTH } from './FullBox.js';
 import { ReviewBadge } from './ReviewBadge.js';
 import { ReviewButtons } from './ReviewButtons.js';
 
@@ -67,13 +68,8 @@ function SetupNotes({ notes }: { notes: string[] }) {
 }
 
 function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
-  const box: CSSProperties = {
-    background: s.surfaceColor,
-    border: `1px solid ${s.borderColor}`,
-    borderRadius: `${s.radius}px`,
-    padding: '20px 22px',
-    boxSizing: 'border-box',
-  };
+  const box: CSSProperties = { ...panelStyle(s), padding: '20px 22px', boxSizing: 'border-box' };
+  const panel = { 'data-rs-panel': s.panel };
   const buttons = s.showButtons ? <ReviewButtons s={s} /> : null;
 
   switch (layout) {
@@ -84,6 +80,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
     case 'map':
       return (
         <div
+          {...panel}
           style={{
             ...box,
             height: `${s.mapHeight}px`,
@@ -100,19 +97,19 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       );
     case 'compactCard':
       return (
-        <Column>
-          <div style={box}>
+        <div {...panel} style={{ ...box, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div>
             <Name size={22} />
             <Rating />
             <Meta />
             <Attribution />
           </div>
           {buttons}
-        </Column>
+        </div>
       );
     case 'compactStrip':
       return (
-        <div style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+        <div {...panel} style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
           <div style={{ flex: '1 1 320px' }}>
             <Name size={18} />
             <Rating />
@@ -123,24 +120,30 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       );
     case 'minimalStrip':
       return (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
-          <div style={{ ...box, flex: '1 1 320px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div
+          {...panel}
+          style={{ ...box, padding: '12px 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }}
+        >
+          <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
             {s.logo?.src && (
-              <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 48, width: 'auto', maxWidth: 96, objectFit: 'contain' }} />
+              <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 40, width: 'auto', maxWidth: 88, objectFit: 'contain' }} />
             )}
             <div>
-              <Name size={18} />
+              <Name size={17} />
               <Rating />
               <Attribution />
             </div>
           </div>
-          {buttons && <div style={{ flex: '0 1 400px' }}>{buttons}</div>}
+          {buttons && <div style={{ flex: '0 1 340px' }}>{buttons}</div>}
         </div>
       );
     case 'fullBox':
       return (
-        <Column>
-          <div style={box}>
+        <div
+          {...panel}
+          style={{ ...box, maxWidth: `${FULL_BOX_MAX_WIDTH}px`, display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          <div>
             <Name size={22} />
             <Rating />
             <Meta />
@@ -154,13 +157,9 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
             <Attribution />
           </div>
           {buttons}
-        </Column>
+        </div>
       );
   }
-}
-
-function Column({ children }: { children: ReactNode }) {
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>{children}</div>;
 }
 
 function Name({ size }: { size: number }) {

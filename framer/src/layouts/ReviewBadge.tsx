@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { reviewsUrl, writeReviewUrl } from '../core/links.js';
 import type { SpotlightSettings } from '../core/settings.js';
-import { baseStyle } from './base.js';
+import { baseStyle, panelStyle } from './base.js';
 import type { LayoutProps } from './types.js';
 
 // No API: shows the rating and count the buyer typed in, and links to their Google reviews.
@@ -23,9 +23,7 @@ export function ReviewBadge({ s }: LayoutProps) {
     gap: '10px',
     minHeight: '44px',
     padding: '10px 16px',
-    background: s.surfaceColor,
-    border: `1px solid ${s.borderColor}`,
-    borderRadius: `${s.radius}px`,
+    ...panelStyle(s),
     textDecoration: 'none',
     fontSize: '15px',
     ['--rs-focus' as string]: s.primaryColor,
@@ -33,7 +31,7 @@ export function ReviewBadge({ s }: LayoutProps) {
 
   if (none) {
     return (
-      <a className="rs-link" href={writeReviewUrl(s.placeId)} target="_blank" rel="noopener" style={style}>
+      <a className="rs-link" data-rs-panel={s.panel} href={writeReviewUrl(s.placeId)} target="_blank" rel="noopener" style={style}>
         <style>{FOCUS_CSS}</style>
         <span>No Google reviews yet</span>
         <span style={{ color: s.primaryColor, fontWeight: 500 }}>Leave the first ↗</span>
@@ -43,6 +41,7 @@ export function ReviewBadge({ s }: LayoutProps) {
   return (
     <a
       className="rs-link"
+      data-rs-panel={s.panel}
       href={reviewsUrl(s.placeId)}
       target="_blank"
       rel="noopener"

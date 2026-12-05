@@ -26,7 +26,14 @@ describe('settings', () => {
       mapHeight: 320,
       badgeRating: 0,
       badgeCount: 0,
+      panel: 'floating',
     });
+  });
+
+  it('panel is floating unless set to flat', () => {
+    expect(normalizeSettings({}).panel).toBe('floating');
+    expect(normalizeSettings({ panel: 'flat' }).panel).toBe('flat');
+    expect(normalizeSettings({ panel: 'glass' as never }).panel).toBe('floating');
   });
 
   it('the minimal strip is a Google layout: no key or a Google failure falls back to the buttons', () => {
