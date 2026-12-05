@@ -20,7 +20,22 @@ export interface EnvConfig {
   originHeaderRevision?: number;
 }
 
+/** Rejects placeholder or inconsistent account and DNS values before CDK synthesizes anything. */
+export function validateConfig(config: EnvConfig): EnvConfig {
+  const { account, hostedZoneId, domainName, hostedZoneName } = config;
+  if (!/^\d{12}$/.test(account) || /^0+$/.test(account)) {
+    throw new Error(`Invalid account "${account}": expected a real 12-digit AWS account id`);
+  }
+  if (!/^Z[A-Z0-9]+$/.test(hostedZoneId) || /^Z0+$/.test(hostedZoneId)) {
+    throw new Error(`Invalid hostedZoneId "${hostedZoneId}": expected a real Route 53 zone id`);
+  }
+  if (domainName !== hostedZoneName && !domainName.endsWith(`.${hostedZoneName}`)) {
+    throw new Error(`Invalid domainName "${domainName}": must be inside hostedZoneName "${hostedZoneName}"`);
+  }
+  return config;
+}
+
 export function loadConfig(envName: string): EnvConfig {
   const raw = readFileSync(new URL(`../config/${envName}.json`, import.meta.url), 'utf8');
-  return { envName, ...JSON.parse(raw) } as EnvConfig;
+  return validateConfig({ envName, ...JSON.parse(raw) } as EnvConfig);
 }
