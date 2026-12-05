@@ -66,4 +66,9 @@ describe('loadConfig', () => {
     expect(loadConfig('dev').retainWebAcl).toBeUndefined();
     expect(loadConfig('prod').retainWebAcl).toBeUndefined();
   });
+
+  it("keeps Google calls inside the free monthly allowance (1,000 Place Details with reviews)", () => {
+    // reviews bill at Place Details Enterprise + Atmosphere: 1,000 free calls a month, then USD 25 per 1,000.
+    for (const env of ['dev', 'prod']) expect(loadConfig(env).dailyPlacesCap * 31).toBeLessThanOrEqual(1000);
+  });
 });

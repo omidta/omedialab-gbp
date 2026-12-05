@@ -3,7 +3,7 @@
   "domainName": "api.gbp.app.omedia.co.nz",
   "hostedZoneName": "gbp.app.omedia.co.nz",
   "hostedZoneId": "Z07232473PW4CSL9523X5",
-  "dailyPlacesCap": 1000,
+  "dailyPlacesCap": 30,
   "googleAuthMode": "apiKey",
   "gcpQuotaProject": "omedia-lab-saas",
   "publicApiReservedConcurrency": 50,
