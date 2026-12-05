@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AUTH_FAILURE_EVENT } from '../../framer/src/core/events.js';
 import { KeyConflictError } from '../../framer/src/core/googleLoader.js';
 import { PRO_LAYOUTS } from '../../framer/src/core/settings.js';
 import { PRO_RENDERERS } from '../../framer/src/renderersPro.js';
@@ -67,6 +68,16 @@ describe('ReviewSpotlight root', () => {
     const { container } = await renderLive(async () => {});
     act(() => {
       google(container)!.dispatchEvent(new Event('gmp-error'));
+    });
+    expect(google(container)).toBeNull();
+    expect(linkCount(container)).toBe(2);
+  });
+
+  it('falls back to buttons when Google reports a refused key', async () => {
+    const { container } = await renderLive(async () => {});
+    expect(google(container)).not.toBeNull();
+    act(() => {
+      window.dispatchEvent(new Event(AUTH_FAILURE_EVENT));
     });
     expect(google(container)).toBeNull();
     expect(linkCount(container)).toBe(2);

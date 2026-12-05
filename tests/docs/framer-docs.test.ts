@@ -52,4 +52,10 @@ describe('Review Spotlight buyer docs', () => {
       expect(doc).not.toContain("O'Media Lab");
     }
   });
+
+  it('the listing does not promise buttons under the Free map (one instance shows one layout)', () => {
+    expect(listing).not.toMatch(/map on your Framer site, with buttons/i);
+    expect(listing).not.toMatch(/map layout with buttons/i);
+    expect(listing).toMatch(/one layout per instance/i);
+  });
 });

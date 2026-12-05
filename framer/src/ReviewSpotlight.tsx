@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AUTH_FAILURE_EVENT } from './core/events.js';
 import { GOOGLE_LAYOUTS, normalizeSettings, planRender } from './core/settings.js';
 import type { Layout, SpotlightSettings } from './core/settings.js';
 import { Preview } from './layouts/Preview.js';
@@ -29,6 +30,14 @@ export function ReviewSpotlight({ settings, isCanvas, allowed, renderers, loadGo
       active = false;
     };
   }, [wantsGoogle, loadGoogle, s.apiKey]);
+
+  // Google refused the key after loading (gm_authFailure): its boxes would stay blank, so show buttons.
+  useEffect(() => {
+    if (!wantsGoogle) return;
+    const handler = () => setGoogleFailed(true);
+    window.addEventListener(AUTH_FAILURE_EVENT, handler);
+    return () => window.removeEventListener(AUTH_FAILURE_EVENT, handler);
+  }, [wantsGoogle]);
 
   // A new key or place ID gets a fresh try.
   useEffect(() => setGoogleFailed(false), [s.apiKey, s.placeId]);

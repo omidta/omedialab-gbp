@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KeyConflictError, loadPlaces, resetLoaderForTests } from '../../framer/src/core/googleLoader.js';
+import { AUTH_FAILURE_EVENT } from '../../framer/src/core/events.js';
+import { KeyConflictError, LOAD_TIMEOUT_MS, loadPlaces, resetLoaderForTests } from '../../framer/src/core/googleLoader.js';
 
 const SCRIPT = 'script[src^="https://maps.googleapis.com/maps/api/js"]';
 
@@ -21,6 +22,8 @@ afterEach(() => {
   resetLoaderForTests();
   document.head.innerHTML = '';
   delete (window as unknown as { google?: unknown }).google;
+  delete (window as unknown as { gm_authFailure?: unknown }).gm_authFailure;
+  vi.useRealTimers();
 });
 
 describe('loadPlaces', () => {
@@ -59,5 +62,28 @@ describe('loadPlaces', () => {
     const importLibrary = googleCallsBack();
     await expect(p).resolves.toBeUndefined();
     expect(importLibrary).toHaveBeenCalledWith('places');
+  });
+
+  it('rejects when Google never calls back', async () => {
+    vi.useFakeTimers();
+    const p = loadPlaces('K');
+    const check = expect(p).rejects.toThrow(/timed out/);
+    await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS + 1);
+    await check;
+  });
+
+  it('a refused key (gm_authFailure) announces the failure, keeps an existing handler, and later loads reject', async () => {
+    const existing = vi.fn();
+    (window as unknown as { gm_authFailure: () => void }).gm_authFailure = existing;
+    const heard = vi.fn();
+    window.addEventListener(AUTH_FAILURE_EVENT, heard);
+    const p = loadPlaces('K');
+    googleCallsBack();
+    await p;
+    (window as unknown as { gm_authFailure: () => void }).gm_authFailure();
+    window.removeEventListener(AUTH_FAILURE_EVENT, heard);
+    expect(existing).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledTimes(1);
+    await expect(loadPlaces('K')).rejects.toThrow(/refused/);
   });
 });

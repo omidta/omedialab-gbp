@@ -9,7 +9,7 @@ Draft for Omid to paste into the Framer creator dashboard. The route follows `do
 **Subtitle:** for Google reviews
 
 **Short description (one line):**
-Your Google rating and a map on your Framer site, with buttons to read and leave reviews. No Google charge.
+Your Google rating on a map, or buttons to read and leave reviews, on your Framer site. No Google charge.
 
 **Description:**
 Most people check a business’s Google rating before they get in touch. Review Spotlight Free puts that rating on your own page.
@@ -17,6 +17,7 @@ Most people check a business’s Google rating before they get in touch. Review 
 - **Map layout:** Google’s map card with your stars and review count, inside a frame in your colours and corners. The Maps Embed API it uses has no charge and no limit.
 - **Buttons layout:** “See all reviews” and “Leave a review”, linking straight to your Google page. These need only your place ID, not even a key.
 - Your font, colours and corner radius come from Framer’s panel.
+- One layout per instance. For a map with buttons underneath, place two instances: one Map, one Buttons.
 - In the editor you see a styled preview straight away; live Google data appears on your published site.
 
 You use your own Google API key, so your usage stays in your Google account. A step-by-step setup guide is included.
@@ -45,9 +46,9 @@ Everything in Free, plus Google’s own Places boxes, styled with your brand:
 
 Your font, primary colour, text, surface, border and corner radius flow into Google’s box through the styling Google supports. Google’s layout and the “Google Maps” attribution stay as Google draws them, as its terms require.
 
-**What it costs to run:** Google gives 10,000 free loads of its Places boxes a month per billing account, then about USD 1 per 1,000 (Google Maps Platform pricing, December 2026). The map and buttons have no Google charge. You use your own key, so you see and control the bill.
+**What it costs to run:** Google gives 10,000 free loads of its full Places box a month per billing account, then about USD 1 per 1,000 (Google Maps Platform pricing, December 2026). I expect the compact box to cost the same; the setup guide explains how to check. The map and buttons have no Google charge. You use your own key, so you see and control the bill.
 
-If Google refuses your key on a page, the component shows the review buttons instead, so visitors never see an empty space.
+If Google refuses your key on a page, the compact and full boxes switch to the review buttons, so visitors still get a way to your reviews.
 
 **Price:** [NEED: price in USD]
 **Checkout:** [NEED: checkout link, for example Lemon Squeezy or Polar, which delivers the remix link]
@@ -61,7 +62,7 @@ If Google refuses your key on a page, the component shows the review buttons ins
 1. Pro compact card, desktop, in O’Media Lab teal.
 2. Pro compact strip on a phone width, showing the wrap.
 3. Pro full box with reviews.
-4. Free map layout with buttons.
+4. Free Map layout, and the Buttons layout beside it.
 5. The editor preview with the setup note, showing what buyers see before adding a key.
 
 ## Notes for Omid
