@@ -61,4 +61,9 @@ describe('loadConfig', () => {
     expect(loadConfig('dev').wafEnabled).toBe(false);
     expect(loadConfig('prod').wafEnabled).toBe(false);
   });
+
+  it('keeps no detached web ACL once it has been removed', () => {
+    expect(loadConfig('dev').retainWebAcl).toBeUndefined();
+    expect(loadConfig('prod').retainWebAcl).toBeUndefined();
+  });
 });
