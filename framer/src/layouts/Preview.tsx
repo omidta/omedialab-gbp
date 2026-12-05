@@ -127,7 +127,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
             padding: '12px 14px',
             display: 'flex',
             flexWrap: 'wrap',
-            alignItems: 'center',
+            alignItems: 'stretch',
             justifyContent: 'space-between',
             gap: '8px 12px',
           }}
@@ -143,7 +143,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
             </div>
           </div>
           {s.showButtons && (
-            <div style={{ flex: '0 1 auto' }}>
+            <div style={{ flex: '0 1 auto', display: 'flex' }}>
               <ReviewButtons s={s} inline />
             </div>
           )}

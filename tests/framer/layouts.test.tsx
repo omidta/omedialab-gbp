@@ -278,6 +278,20 @@ describe('layouts', () => {
     expect(preview.querySelector<HTMLElement>('[data-rs-panel]')!.style.justifyContent).toBe('space-between');
   });
 
+  it('the minimal strip buttons stretch to the height of Google’s box, live and in the preview', () => {
+    // The row stretches its items, so the buttons share the top and bottom edges of Google's box.
+    // On a wrapped (phone) row the buttons sit on their own line and keep their normal height.
+    for (const container of [
+      render(<MinimalStrip s={s} />).container,
+      render(<Preview s={s} layout="minimalStrip" notes={[]} />).container,
+    ]) {
+      const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+      expect(panel.style.alignItems).toBe('stretch');
+      const group = links(container)[0]!.parentElement!.parentElement!;
+      expect(group.style.display).toBe('flex');
+    }
+  });
+
   it('other layouts keep the full-width 180px buttons', () => {
     const { container } = render(<ReviewButtons s={s} />);
     for (const a of links(container)) {

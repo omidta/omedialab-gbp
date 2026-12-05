@@ -31,7 +31,9 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
         ...panelStyle(s),
         display: 'flex',
         flexWrap: 'wrap',
-        alignItems: 'center',
+        // Stretch: the buttons share the top and bottom edges of Google's box. On a wrapped row they
+        // sit on their own line and keep their normal height.
+        alignItems: 'stretch',
         justifyContent: 'space-between',
         gap: '8px 12px',
         padding: logo ? '8px 12px 8px 16px' : '8px 12px 8px 4px',
@@ -60,7 +62,7 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
         </Compact>
       </div>
       {s.showButtons && (
-        <div style={{ flex: '0 1 auto', minWidth: 0 }}>
+        <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex' }}>
           <ReviewButtons s={s} inline />
         </div>
       )}
