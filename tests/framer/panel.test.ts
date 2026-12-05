@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeSettings } from '../../framer/src/core/settings.js';
-import { FLOATING_SHADOW, panelStyle, translucent } from '../../framer/src/layouts/base.js';
+import { FLOATING_SHADOW, innerGmpStyle, panelStyle, translucent } from '../../framer/src/layouts/base.js';
 
 const s = normalizeSettings({ surfaceColor: '#FFFFFF', borderColor: '#DDE2E2', radius: 10 });
 
@@ -37,5 +37,22 @@ describe('panelStyle', () => {
     expect(p.borderRadius).toBe('10px');
     expect(p.boxShadow).toBeUndefined();
     expect(p.backdropFilter).toBeUndefined();
+  });
+});
+
+describe('innerGmpStyle colour scheme', () => {
+  // Google draws its "Google Maps" attribution white in a dark scheme. A visitor whose browser is in dark
+  // mode would get a white label on a light panel, so the scheme follows the panel, not the browser.
+  it('is light on a light surface and dark on a dark one, whatever the browser prefers', () => {
+    expect(innerGmpStyle({ ...s, surfaceColor: '#FFFFFF' }).colorScheme).toBe('light');
+    expect(innerGmpStyle({ ...s, surfaceColor: '#F5F7F7' }).colorScheme).toBe('light');
+    expect(innerGmpStyle({ ...s, surfaceColor: '#1E2828' }).colorScheme).toBe('dark');
+    expect(innerGmpStyle({ ...s, surfaceColor: 'rgb(10, 20, 30)' }).colorScheme).toBe('dark');
+  });
+
+  it('reads the fallback colour of a Framer token, and assumes light when there is none', () => {
+    expect(innerGmpStyle({ ...s, surfaceColor: 'var(--token-abc, rgb(18, 18, 18))' }).colorScheme).toBe('dark');
+    expect(innerGmpStyle({ ...s, surfaceColor: 'var(--token-abc, #FAFAFA)' }).colorScheme).toBe('light');
+    expect(innerGmpStyle({ ...s, surfaceColor: 'var(--token-abc)' }).colorScheme).toBe('light');
   });
 });

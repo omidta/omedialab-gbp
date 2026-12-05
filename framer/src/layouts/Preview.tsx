@@ -122,7 +122,15 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       return (
         <div
           {...panel}
-          style={{ ...box, padding: '12px 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }}
+          style={{
+            ...box,
+            padding: '12px 14px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px 12px',
+          }}
         >
           <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
             {s.logo?.src && (

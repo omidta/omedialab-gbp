@@ -262,6 +262,22 @@ describe('layouts', () => {
     }
   });
 
+  it('the minimal strip keeps Google’s box narrow, so its Maps icon sits by the name and attribution', () => {
+    const { container } = render(<MinimalStrip s={s} />);
+    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    // Google's box has no natural width, so it gets a set one; stretching it pushed the icon to the far right.
+    expect(el.style.width).toBe('260px');
+    expect(el.style.maxWidth).toBe('100%');
+    expect(el.style.flex).toBe('0 1 auto');
+    expect(el.parentElement!.style.flex).toBe('0 1 auto');
+    // Content on the left, buttons on the right.
+    expect(panel.style.justifyContent).toBe('space-between');
+
+    const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
+    expect(preview.querySelector<HTMLElement>('[data-rs-panel]')!.style.justifyContent).toBe('space-between');
+  });
+
   it('other layouts keep the full-width 180px buttons', () => {
     const { container } = render(<ReviewButtons s={s} />);
     for (const a of links(container)) {

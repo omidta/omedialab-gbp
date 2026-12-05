@@ -10,6 +10,12 @@ const Config = CONTENT_CONFIG;
 const Rating = RATING;
 
 /**
+ * Google's box has no natural width, and Google puts its "open in Maps" icon at the box's right edge.
+ * A set width keeps that icon beside the name and attribution instead of across the panel.
+ */
+const MINIMAL_BOX_WIDTH = 260;
+
+/**
  * One slim panel: an optional logo, Google's compact box asked for the rating only (Google still
  * draws the name and its "Google Maps" attribution, which its terms require), then the buttons.
  * The row wraps on narrow screens, keeping everything inside the same panel.
@@ -26,12 +32,13 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
+        justifyContent: 'space-between',
         gap: '8px 12px',
         padding: logo ? '8px 12px 8px 16px' : '8px 12px 8px 4px',
         overflow: 'hidden',
       }}
     >
-      <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
+      <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
         {logo && (
           <img
             src={logo}
@@ -44,7 +51,7 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
           ref={ref}
           data-google-element=""
           orientation="horizontal"
-          style={{ ...innerGmpStyle(s), flex: '1 1 auto', minWidth: 0 }}
+          style={{ ...innerGmpStyle(s), flex: '0 1 auto', width: `${MINIMAL_BOX_WIDTH}px`, maxWidth: '100%', minWidth: 0 }}
         >
           <Request place={s.placeId} />
           <Config>

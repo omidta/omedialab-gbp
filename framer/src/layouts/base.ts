@@ -51,10 +51,37 @@ export function panelStyle(s: SpotlightSettings): CSSProperties {
   };
 }
 
+/** The red, green and blue of the first hex or rgb() colour in the value (so a token's fallback counts), or null. */
+function readRgb(color: string): [number, number, number] | null {
+  const hex = /#([0-9a-f]{6}|[0-9a-f]{3})\b/i.exec(color);
+  if (hex) {
+    const h = hex[1]!.length === 3 ? [...hex[1]!].map((x) => x + x).join('') : hex[1]!;
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+  }
+  const rgb = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(color);
+  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null;
+}
+
+/**
+ * The colour scheme Google should draw in. Google colours its required "Google Maps" attribution for the
+ * scheme, so it must follow the panel's surface, not the visitor's browser: a dark-mode browser would
+ * otherwise get a white label on a light panel. A colour it can't read counts as light.
+ */
+export function surfaceScheme(surface: string): 'light' | 'dark' {
+  const c = readRgb(surface);
+  if (!c) return 'light';
+  const [r, g, b] = c.map((v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18 ? 'dark' : 'light';
+}
+
 /** Google's styling hooks for a box inside the panel: no border of its own, and see-through when floating. */
 export function innerGmpStyle(s: SpotlightSettings): CSSProperties {
   return {
     ...(gmpStyle(s) as CSSProperties),
+    colorScheme: surfaceScheme(s.surfaceColor),
     border: 'none',
     ...(s.panel === 'floating' ? { ['--gmp-mat-color-surface' as string]: 'transparent' } : {}),
   } as CSSProperties;
