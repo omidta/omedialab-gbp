@@ -53,7 +53,7 @@ Your font, primary colour, text, surface, border and corner radius flow into Goo
 If Google refuses your key on a page, the compact and full boxes switch to the review buttons, so visitors still get a way to your reviews.
 
 **Price:** [NEED: price in USD]
-**Checkout:** [NEED: Stripe Payment Link; its confirmation page gives the Component URL and the licence terms]
+**Checkout:** [NEED: Polar checkout link; its confirmation page gives the Component URL, the licence key and the licence terms]
 **Category:** Components
 **Component URL (given after purchase):** [NEED: Component URL of ReviewSpotlightPro]
 **Licence:** one licence covers one website. Buy one licence for each client site.

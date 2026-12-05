@@ -18,31 +18,33 @@ Do this in the source project (the one holding `ReviewSpotlightFree.tsx` and `Re
 
 Always deliver the Component URL, never a remix link: Framer tracks installs only through the Component URL, and a remix copy doesn't get your updates.
 
-Keep the Pro URL private. Anyone who has it can install Pro, so it goes only into the Stripe confirmation page and receipt.
+Keep the Pro URL private. Anyone who has it can install Pro, so it goes only into the Polar install-link benefit.
 
 ## 2. Take the screenshots
 
 From the preview page, at 1200 px wide unless noted. The list is in `listing.md` under "Screenshots to take". Use O’Media Lab's own listing only; don't show another business's rating without its permission.
 
-## 3. Create the Stripe Payment Link for Pro
+## 3. Set up the Pro product in Polar
 
-In the Stripe Dashboard:
+Polar is the merchant of record: it sells to the buyer, collects and files sales tax and VAT, and pays you out to your NZ bank through Stripe Connect Express. Check its current fees at polar.sh/resources/pricing before you set the price.
 
-1. **Product catalogue → Add product.** Name: "Review Spotlight Pro (one website licence)". One-off price in USD, the same as the listing.
-2. **Payment Links → New.** Choose that product. Leave quantity fixed at 1.
-3. Under **After payment**, choose **Show confirmation page** and write a custom message, for example:
+1. Create a Polar account and organisation, and complete its payout and identity checks. Do the same in the **sandbox** (sandbox.polar.sh) for testing.
+2. **Catalog → Benefits → Create Benefit → Custom.** Name it "Install link". In the note (Markdown), write for example:
 
-   > Thanks for buying Review Spotlight Pro. Install it from this link: [Pro Component URL]. Your licence covers one website. Setup guide: [link]. Questions: [support contact].
+   > Install Review Spotlight Pro from this link: [Pro Component URL]. Your licence covers one website. Setup guide: [link]. Questions: [support contact].
 
-4. Turn on **receipt emails** (Settings → Customer emails → Successful payments), so the buyer keeps the message.
-5. Copy the Payment Link URL into `listing.md` in place of the checkout `[NEED]`.
-6. Make one test purchase in Stripe test mode and check the confirmation page shows the right link.
+   Polar shows the note on the confirmation page, in the purchase email and in the buyer's customer portal. Leave its visibility public.
+3. **Catalog → Benefits → Create Benefit → License Keys.** Prefix `RSPRO`, no expiry, activation limit **1**. This gives each buyer a key for one website.
+4. **Catalog → Products → New.** Name "Review Spotlight Pro (one website licence)", one-time price in USD matching the listing, and attach both benefits.
+5. Create a **checkout link** for the product and copy it into `listing.md` in place of the checkout `[NEED]`.
+6. Copy your **organisation ID** (Settings → General) and send it to me: the component needs it to check keys.
+7. Repeat steps 2 to 5 in the sandbox and make a test purchase there. Check the confirmation page shows the install link and a key.
 
-Refunds: state your refund terms in the listing (Framer recommends clear refund terms). Stripe charges its own processing fee; Framer takes 0%.
+Refunds: state your refund terms in the listing (Framer recommends clear refund terms). A refund in Polar revokes the benefits, so the key stops validating. Framer takes 0%; Polar's fee covers card processing and tax handling.
 
 ## 4. Submit the listings
 
-Framer → creator dashboard → submit a component. For each listing, paste from `listing.md`: name, subtitle, short description, description, category, price, Component URL, the Preview URL and the screenshots. For Pro, the purchase link is the Stripe Payment Link.
+Framer → creator dashboard → submit a component. For each listing, paste from `listing.md`: name, subtitle, short description, description, category, price, Component URL, the Preview URL and the screenshots. For Pro, the purchase link is the Polar checkout link.
 
 Submissions go live straight away; there is no review queue. Framer can still remove a listing that misses its core requirements, so open each listing once it's live and click through Preview and Purchase.
 
@@ -56,15 +58,8 @@ Submit Free first. It costs nothing to install and lets you check the listing fo
 
 ## Making Pro single-use
 
-**At launch: licence terms.** One licence covers one website, stated in the listing, on the Stripe page and in the receipt. Nothing in the component checks it.
+Each purchase includes a Polar licence key with an activation limit of 1, and the listing, the install note and the receipt all say one licence covers one website.
 
-**Why no hard lock today.** A Framer code component runs in the visitor's browser. Any check there can be read and removed by a buyer who copies the code, and a Component URL can be passed on. A licence check makes sharing harder; it can't make it impossible.
+**What a key can and can't do.** A Framer code component runs in the visitor's browser. Any check there can be read and removed by someone who copies the code, and a Component URL can be passed on. A key check makes sharing harder; it can't make it impossible.
 
-**Options for later, if sharing becomes a real problem:**
-
-| Option | How it works | Cost and effort |
-|---|---|---|
-| Polar licence keys | Polar (merchant of record) issues a key per purchase. The buyer pastes it into a "Licence key" control; the component validates it against Polar's API, which allows browser calls, and records the site's domain as the activation. | Polar's fee instead of Stripe's. Small code change plus a new checkout. |
-| Own licence API on the gbp service | A Stripe webhook creates a key on purchase; a small endpoint on `api.gbp.app.omedia.co.nz` activates it for one domain and answers the component's check. | Most control, most work: new API, data store and deploy through the gbp AWS pipeline. |
-
-Either option should fail open (show the component and a gentle "unlicensed" note in the editor only) so a licence-server outage never breaks a buyer's live site.
+**How the component checks the key** is being decided; see the design question in the conversation of 2026-12-05. Whatever the design, the check fails open: if Polar can't be reached, the buyer's live site keeps showing Pro.

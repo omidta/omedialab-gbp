@@ -14,5 +14,5 @@ Checked 2026-12-05 against Framer's help articles.
 ## Outcome
 
 - **Review Spotlight Free:** a free listing. Component URL of `ReviewSpotlightFree`; Preview URL is the Review Spotlight preview site.
-- **Review Spotlight Pro:** a paid listing with a **Stripe Payment Link** as the checkout. After payment, Stripe's confirmation page (or receipt email) gives the buyer the Component URL of `ReviewSpotlightPro` and the licence terms (one licence, one site).
-- **Single use:** enforced by licence terms for launch. A browser-side licence check can always be removed by a buyer who reads the code; options for later are in `docs/framer/publishing.md`.
+- **Review Spotlight Pro:** a paid listing with a **Polar checkout link** (Polar is the merchant of record and handles sales tax and VAT). After payment, a Polar Custom benefit shows the buyer the Component URL of `ReviewSpotlightPro` and the licence terms (one licence, one site), and a License Keys benefit issues a key with an activation limit of 1.
+- **Single use:** licence terms plus the Polar key. A browser-side check can always be removed by a buyer who reads the code; see `docs/framer/publishing.md`.
