@@ -49,7 +49,7 @@ Open [Google’s Place ID Finder](https://developers.google.com/maps/documentati
 | Buttons | None. They are plain links to Google. |
 | Map | None. The Maps Embed API has no charge and no limit. |
 | Full box (Pro) | One Places UI Kit load per page view. The first 10,000 loads a month are free per billing account, then about USD 1 per 1,000. |
-| Compact card and strip (Pro) | One load per page view. I expect the same free 10,000 a month; Google doesn’t list the compact box among its higher-priced elements. Check your first month’s billing report. |
+| Compact card, compact strip and minimal strip (Pro) | One load per page view. I expect the same free 10,000 a month; Google doesn’t list the compact box among its higher-priced elements. Check your first month’s billing report. |
 
 Source: Google Maps Platform pricing, checked December 2026. Prices change, so check [Google’s pricing page](https://mapsplatform.google.com/pricing/) before you launch.
 

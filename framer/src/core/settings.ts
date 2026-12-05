@@ -1,7 +1,14 @@
-export type Layout = 'map' | 'buttons' | 'compactCard' | 'compactStrip' | 'fullBox';
+export type Layout = 'map' | 'buttons' | 'compactCard' | 'compactStrip' | 'minimalStrip' | 'fullBox';
 
 export const FREE_LAYOUTS: readonly Layout[] = ['map', 'buttons'];
-export const GOOGLE_LAYOUTS: readonly Layout[] = ['compactCard', 'compactStrip', 'fullBox'];
+export const GOOGLE_LAYOUTS: readonly Layout[] = ['compactCard', 'compactStrip', 'minimalStrip', 'fullBox'];
+
+/** Framer's ResponsiveImage control value. */
+export interface LogoImage {
+  src?: string;
+  srcSet?: string;
+  alt?: string;
+}
 export const PRO_LAYOUTS: readonly Layout[] = [...FREE_LAYOUTS, ...GOOGLE_LAYOUTS];
 
 export interface SpotlightSettings {
@@ -18,6 +25,8 @@ export interface SpotlightSettings {
   leaveLabel: string;
   showButtons: boolean;
   mapHeight: number;
+  /** Optional logo beside Google's box in the minimal strip. */
+  logo?: LogoImage;
 }
 
 export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId'> = {

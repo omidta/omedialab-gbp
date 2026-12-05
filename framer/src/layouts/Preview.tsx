@@ -118,6 +118,22 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
           {buttons && <div style={{ flex: '0 1 400px' }}>{buttons}</div>}
         </div>
       );
+    case 'minimalStrip':
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+          <div style={{ ...box, flex: '1 1 320px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+            {s.logo?.src && (
+              <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 48, width: 'auto', maxWidth: 96, objectFit: 'contain' }} />
+            )}
+            <div>
+              <Name size={18} />
+              <Rating />
+              <Attribution />
+            </div>
+          </div>
+          {buttons && <div style={{ flex: '0 1 400px' }}>{buttons}</div>}
+        </div>
+      );
     case 'fullBox':
       return (
         <Column>

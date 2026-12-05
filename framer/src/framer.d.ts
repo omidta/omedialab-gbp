@@ -8,6 +8,7 @@ declare module 'framer' {
     readonly Enum: 'enum';
     readonly Color: 'color';
     readonly Font: 'font';
+    readonly ResponsiveImage: 'responsiveimage';
   };
 
   export const RenderTarget: {

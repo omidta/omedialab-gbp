@@ -27,6 +27,14 @@ describe('settings', () => {
     });
   });
 
+  it('the minimal strip is a Google layout: no key or a Google failure falls back to the buttons', () => {
+    const s = normalizeSettings({ apiKey: 'K', placeId: PLACE, layout: 'minimalStrip' });
+    expect(planRender(s, live)).toEqual({ kind: 'live', layout: 'minimalStrip' });
+    expect(planRender(s, { ...live, googleFailed: true })).toEqual({ kind: 'live', layout: 'buttons' });
+    expect(planRender({ ...s, apiKey: '' }, live)).toEqual({ kind: 'live', layout: 'buttons' });
+    expect(planRender(s, { ...live, allowed: FREE_LAYOUTS })).toEqual({ kind: 'live', layout: 'buttons' });
+  });
+
   it('normalizeSettings trims key and place ID', () => {
     const s = normalizeSettings({ apiKey: ' AIzaX \n', placeId: `\t${PLACE} ` });
     expect(s.apiKey).toBe('AIzaX');

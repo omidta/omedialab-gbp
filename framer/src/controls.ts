@@ -7,6 +7,7 @@ const LAYOUT_TITLES: Record<Layout, string> = {
   buttons: 'Buttons',
   compactCard: 'Compact card',
   compactStrip: 'Compact strip',
+  minimalStrip: 'Minimal strip',
   fullBox: 'Full box',
 };
 
@@ -44,6 +45,14 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
       title: 'Buttons',
       defaultValue: DEFAULTS.showButtons,
       hidden: (p: Props) => !GOOGLE_LAYOUTS.includes(p.layout ?? DEFAULTS.layout),
+    };
+  }
+  if (allowed.includes('minimalStrip')) {
+    controls.logo = {
+      type: ControlType.ResponsiveImage,
+      title: 'Logo',
+      description: 'Optional. Shows beside Google’s box; the “Google Maps” logo stays.',
+      hidden: (p: Props) => (p.layout ?? DEFAULTS.layout) !== 'minimalStrip',
     };
   }
   controls.mapHeight = {

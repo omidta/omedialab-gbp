@@ -6,6 +6,7 @@ export const ControlType = {
   Enum: 'enum',
   Color: 'color',
   Font: 'font',
+  ResponsiveImage: 'responsiveimage',
 } as const;
 
 let target = 'PREVIEW';

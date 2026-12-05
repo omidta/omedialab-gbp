@@ -30,8 +30,19 @@ describe('Framer entries', () => {
     expect(layoutOptions(ReviewSpotlightFree)).toEqual(['map', 'buttons']);
   });
 
-  it('Pro entry offers all five layouts', () => {
-    expect(layoutOptions(ReviewSpotlightPro)).toEqual(['map', 'buttons', 'compactCard', 'compactStrip', 'fullBox']);
+  it('Pro entry offers all six layouts', () => {
+    expect(layoutOptions(ReviewSpotlightPro)).toEqual([
+      'map', 'buttons', 'compactCard', 'compactStrip', 'minimalStrip', 'fullBox',
+    ]);
+  });
+
+  it('Pro has a Logo image control shown only for the minimal strip; Free has none', () => {
+    const logo = registeredControls.get(ReviewSpotlightPro)!.logo as { type: string; hidden: (p: object) => boolean };
+    expect(logo.type).toBe('responsiveimage');
+    expect(logo.hidden({ layout: 'minimalStrip' })).toBe(false);
+    expect(logo.hidden({ layout: 'compactStrip' })).toBe(true);
+    expect(logo.hidden({})).toBe(true);
+    expect(registeredControls.get(ReviewSpotlightFree)).not.toHaveProperty('logo');
   });
 
   it('Free has no showButtons control; Pro does', () => {

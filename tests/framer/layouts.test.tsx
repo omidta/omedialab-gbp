@@ -7,6 +7,7 @@ import { CompactCard } from '../../framer/src/layouts/CompactCard.js';
 import { CompactStrip } from '../../framer/src/layouts/CompactStrip.js';
 import { FullBox } from '../../framer/src/layouts/FullBox.js';
 import { MapEmbed } from '../../framer/src/layouts/MapEmbed.js';
+import { MinimalStrip } from '../../framer/src/layouts/MinimalStrip.js';
 import { Preview } from '../../framer/src/layouts/Preview.js';
 import { ReviewButtons } from '../../framer/src/layouts/ReviewButtons.js';
 
@@ -89,9 +90,34 @@ describe('layouts', () => {
     expect(links(container)).toHaveLength(2);
   });
 
+  it('MinimalStrip asks Google for the rating only: no photo, category or hours', () => {
+    const { container } = render(<MinimalStrip s={s} />);
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    expect(el.getAttribute('orientation')).toBe('horizontal');
+    expect(el.querySelector('gmp-place-details-place-request')!.getAttribute('place')).toBe(PLACE);
+    const config = el.querySelector('gmp-place-content-config')!;
+    expect([...config.children].map((c) => c.tagName.toLowerCase())).toEqual(['gmp-place-rating']);
+    expect(el.querySelector('gmp-place-standard-content, gmp-place-all-content, gmp-place-media')).toBeNull();
+    expect(links(container)).toHaveLength(2);
+  });
+
+  it('MinimalStrip shows the logo inside the bordered box when one is set, and no image otherwise', () => {
+    const withLogo = { ...s, logo: { src: 'https://example.com/logo.png', alt: 'O’Media Lab logo' } };
+    const { container } = render(<MinimalStrip s={withLogo} />);
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe('https://example.com/logo.png');
+    expect(img.getAttribute('alt')).toBe('O’Media Lab logo');
+    const card = img.parentElement!;
+    expect(card.contains(container.querySelector('gmp-place-details-compact'))).toBe(true);
+    expect(card.style.borderRadius).toBe('8px');
+    cleanup();
+    const { container: bare } = render(<MinimalStrip s={s} />);
+    expect(bare.querySelector('img')).toBeNull();
+  });
+
   it('showButtons false hides the buttons', () => {
     const quiet = { ...s, showButtons: false };
-    for (const C of [CompactCard, CompactStrip, FullBox]) {
+    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
       const { container } = render(<C s={quiet} />);
       expect(links(container)).toHaveLength(0);
       cleanup();
@@ -99,7 +125,7 @@ describe('layouts', () => {
   });
 
   it('no component sets display:none, visibility or opacity on a Google element', () => {
-    for (const C of [CompactCard, CompactStrip, FullBox]) {
+    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
       const { container } = render(<C s={s} />);
       for (const el of container.querySelectorAll<HTMLElement>('*')) {
         if (!el.tagName.toLowerCase().startsWith('gmp-')) continue;
@@ -112,7 +138,7 @@ describe('layouts', () => {
   });
 
   it('Google layouts report gmp-error through onError', () => {
-    for (const C of [CompactCard, CompactStrip, FullBox]) {
+    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
       let called = 0;
       const { container } = render(<C s={s} onError={() => called++} />);
       container.querySelector('[data-google-element]')!.dispatchEvent(new Event('gmp-error'));
@@ -124,7 +150,7 @@ describe('layouts', () => {
   it('Google layouts fall back when Google never says it loaded', () => {
     vi.useFakeTimers();
     try {
-      for (const C of [CompactCard, CompactStrip, FullBox]) {
+      for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
         let called = 0;
         render(<C s={s} onError={() => called++} />);
         act(() => vi.advanceTimersByTime(RENDER_TIMEOUT_MS - 1));
@@ -163,5 +189,16 @@ describe('layouts', () => {
     expect(text).toContain('Add your Google API key');
     expect(text).toContain('Add your place ID');
     expect(container.querySelector('[data-google-element]')).toBeNull();
+  });
+
+  it('Preview draws the minimal strip with name and rating only, and the logo when set', () => {
+    const { container } = render(
+      <Preview s={{ ...s, logo: { src: 'https://example.com/logo.png' } }} layout="minimalStrip" notes={[]} />,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Your business');
+    expect(text).toContain('Rating from Google');
+    expect(text).not.toContain('Category');
+    expect(container.querySelector('img')!.getAttribute('src')).toBe('https://example.com/logo.png');
   });
 });

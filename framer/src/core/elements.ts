@@ -9,5 +9,7 @@ export const ALL_CONTENT = 'gmp-place-all-content';
 /** Google's standard set for the compact element: name, rating, type, price, open status, photo. */
 export const STANDARD_CONTENT = 'gmp-place-standard-content';
 /** Fired when Google refuses the request (key not allowed, API not enabled). Does not bubble. */
+export const CONTENT_CONFIG = 'gmp-place-content-config';
+export const RATING = 'gmp-place-rating';
 export const ERROR_EVENT = 'gmp-error';
 export const LOAD_EVENT = 'gmp-load';

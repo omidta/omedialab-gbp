@@ -39,6 +39,12 @@ describe('Review Spotlight buyer docs', () => {
     expect(guide).toMatch(/preview/i);
   });
 
+  it('the listing describes the minimal strip and says the Google Maps logo stays', () => {
+    expect(listing).toMatch(/\*\*Minimal strip:\*\*[^\n]*name[^\n]*rating/i);
+    expect(listing).toMatch(/Minimal strip[^\n]*logo/i);
+    expect(listing).toMatch(/“Google Maps” (logo|attribution) stay/);
+  });
+
   it('the guide makes Places UI Kit a required API for Pro, not an optional one', () => {
     expect(guide).toMatch(/\*\*Places UI Kit API\*\*: required/);
     expect(guide).not.toMatch(/if it[’']s listed/);
