@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "framer:build": "node framer/build.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

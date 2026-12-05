@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeyConflictError } from '../../framer/src/core/googleLoader.js';
 import { PRO_LAYOUTS } from '../../framer/src/core/settings.js';
-import { PRO_RENDERERS } from '../../framer/src/renderers.js';
+import { PRO_RENDERERS } from '../../framer/src/renderersPro.js';
 import { ReviewSpotlight } from '../../framer/src/ReviewSpotlight.js';
 
 const PLACE = 'ChIJN1t_tDeuEmsRUsoyG83frY4';

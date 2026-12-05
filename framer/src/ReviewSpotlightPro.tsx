@@ -3,7 +3,7 @@ import { controlsFor } from './controls.js';
 import { loadPlaces } from './core/googleLoader.js';
 import { PRO_LAYOUTS } from './core/settings.js';
 import type { SpotlightSettings } from './core/settings.js';
-import { PRO_RENDERERS } from './renderers.js';
+import { PRO_RENDERERS } from './renderersPro.js';
 import { ReviewSpotlight } from './ReviewSpotlight.js';
 
 /**

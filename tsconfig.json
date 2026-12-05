@@ -26,5 +26,8 @@
     "scripts",
     "infra",
     "vitest.config.ts"
+  ],
+  "exclude": [
+    "framer/dist"
   ]
 }

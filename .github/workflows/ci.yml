@@ -15,6 +15,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run framer:build
       - run: npx cdk synth -c env=dev --quiet
 
   # Posts `cdk diff` for dev and prod on the PR, so the change is read before merge.
