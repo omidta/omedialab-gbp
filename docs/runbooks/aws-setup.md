@@ -94,6 +94,8 @@ The only permission either role has is `sts:AssumeRole` on the bootstrap roles n
 - **Prod:** run the **Deploy** workflow manually, choose `prod`, and approve it in GitHub.
 - Nobody deploys from a terminal. To check a change locally, run `npx cdk diff -c env=dev --profile omedia-admin-gbp-dev`, or rely on the PR comment.
 
+- **Firewall:** prod has the CloudFront web ACL (rate limit plus three AWS managed rule groups). Dev runs without it (`"wafEnabled": false` in `infra/config/dev.json`) to save its fixed cost of about USD 9 a month. The daily Places cap, per-business quotas, reserved concurrency and the `x-origin-verify` header still apply in dev.
+
 ## 7. Rotating or revoking access
 
 Deleting a role, or editing the `sub` in its trust policy, cuts GitHub off immediately. There is no key to rotate.

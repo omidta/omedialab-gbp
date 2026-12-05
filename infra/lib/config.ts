@@ -12,6 +12,8 @@ export interface EnvConfig {
   wifCredentialConfig?: object;
   publicApiReservedConcurrency: number;
   wafRateLimitPer5Min: number;
+  /** Create the CloudFront web ACL (fixed ~USD 9/month). Defaults to true; dev turns it off. */
+  wafEnabled?: boolean;
   alertEmail: string;
   monthlyBudgetUsd: number;
   /** Value of the `owner` tag. Defaults to `omedia`. */
