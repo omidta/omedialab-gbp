@@ -32,11 +32,14 @@ Open [Google’s Place ID Finder](https://developers.google.com/maps/documentati
 
 ## 5. Paste both into the component
 
-1. Drop **Review Spotlight Free** or **Review Spotlight Pro** onto your page.
+1. Drop **Review Spotlight Free** or **Review Spotlight Pro** onto your page. For Free you can also press **Copy Free component** on the preview page, then paste on your canvas.
 2. Paste the key into **Google API key** and the ID into **Place ID**.
 3. **Pro only:** paste the licence key from your purchase email into **Licence key**. Without a valid key, Pro’s Google boxes show the review buttons instead. One licence covers one website.
 4. Pick a layout, then set your colours, font and corner radius.
-5. Publish.
+5. Pick a **Panel**: **Floating** (the default) is frosted and see-through with a soft shadow, so it sits well on photos and coloured sections. **Flat** is a solid surface with a thin border. The plain buttons have no panel.
+6. Publish.
+
+The full box is at most 400px wide and scrolls inside after about 560px, so it fits beside other content.
 
 ## What you see where
 

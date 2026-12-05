@@ -18,6 +18,7 @@ Most people check a business’s Google rating before they get in touch. Review 
 - **Buttons layout:** “See all reviews” and “Leave a review”, linking straight to your Google page. These need only your place ID, not even a key.
 - **Rating badge (no API):** your stars, rating and review count in one link to your Google reviews. You type the rating and count from your listing, so it needs no key and no Google Cloud account; update the numbers when they change.
 - Your font, colours and corner radius come from Framer’s panel.
+- **Panel:** Floating (frosted, see-through, soft shadow) or Flat (solid with a thin border).
 - One layout per instance. For a map with buttons underneath, place two instances: one Map, one Buttons.
 - In the editor you see a styled preview straight away; live Google data appears on your published site.
 
@@ -43,8 +44,10 @@ Everything in Free, plus Google’s own Places boxes, styled with your brand:
 
 - **Compact card:** name, stars and review count, with the two review buttons underneath. Fits a sidebar or contact page.
 - **Compact strip:** the same in one row that wraps on phones. Fits under a hero or above the footer.
-- **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it. Add your own logo next to it if you like.
-- **Full box:** Google’s Place Details box with reviews, then the buttons.
+- **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it, all in one slim panel. Add your own logo if you like.
+- **Full box:** Google’s Place Details box with reviews, then the buttons. At most 400px wide; long reviews scroll inside.
+
+Every layout sits in a Floating panel (frosted, with a soft shadow) or a Flat one, your choice.
 
 Your font, primary colour, text, surface, border and corner radius flow into Google’s box through the styling Google supports. Google’s layout and the “Google Maps” attribution stay as Google draws them, as its terms require.
 
