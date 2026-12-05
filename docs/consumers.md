@@ -2,7 +2,7 @@
 
 For developers of apps that show a business's Google reviews: the profile page app, the website widget, and any later consumer. There are two base URLs:
 
-- **Public (browsers):** `https://reviews-api.omedia.co.nz` (domain still to be confirmed; dev has its own). Serves only `/v1/public/*`, through CloudFront and the firewall. Everything else there returns 404 on purpose.
+- **Public (browsers):** `https://api.gbp.app.omedia.co.nz` (dev: `https://api.gbp.dev.app.omedia.co.nz`). Serves only `/v1/public/*`, through CloudFront and the firewall. Everything else there returns 404 on purpose.
 - **Internal (servers with an `x-api-key`):** the HTTP API's own URL, the `ApiEndpoint` output of the `GbpService-<env>` CloudFormation stack (`https://<id>.execute-api.ap-southeast-2.amazonaws.com`). The profile app and the billing website call this one.
 
 ## Two ways to get reviews
@@ -37,7 +37,7 @@ const target = document.querySelector('#reviews');
 new IntersectionObserver(async (entries, obs) => {
   if (!entries[0].isIntersecting) return;
   obs.disconnect();
-  const res = await fetch(`https://reviews-api.omedia.co.nz/v1/public/${PUBLIC_KEY}/reviews`);
+  const res = await fetch(`https://api.gbp.app.omedia.co.nz/v1/public/${PUBLIC_KEY}/reviews`);
   render(await res.json());
 }).observe(target);
 ```
