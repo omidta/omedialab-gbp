@@ -44,11 +44,13 @@ aws iam create-open-id-connect-provider --profile <profile> \
 
 Two roles. Both trust only GitHub's OIDC provider with `aud` = `sts.amazonaws.com`, and the `sub` must match exactly.
 
+The repo uses GitHub's immutable subject, which carries the owner and repo ids (`omidta@36465579`, `omedialab-gbp@1482743745`). A repo deleted and recreated under the same name gets a new id, so it cannot assume these roles. Check the prefix with `gh api repos/omidta/omedialab-gbp/actions/oidc/customization/sub` (`sub_claim_prefix`).
+
 | Role | Allowed `sub` | May assume |
 | --- | --- | --- |
-| `github-deploy` (dev) | `repo:omidta/omedialab-gbp:ref:refs/heads/main` | `cdk-hnb659fds-*` |
-| `github-deploy` (prd) | `repo:omidta/omedialab-gbp:environment:prod` | `cdk-hnb659fds-*` |
-| `github-diff` (both) | `repo:omidta/omedialab-gbp:pull_request` | `cdk-hnb659fds-lookup-role-*` only |
+| `github-deploy` (dev) | `repo:omidta@36465579/omedialab-gbp@1482743745:ref:refs/heads/main` | `cdk-hnb659fds-*` |
+| `github-deploy` (prd) | `repo:omidta@36465579/omedialab-gbp@1482743745:environment:prod` | `cdk-hnb659fds-*` |
+| `github-diff` (both) | `repo:omidta@36465579/omedialab-gbp@1482743745:pull_request` | `cdk-hnb659fds-lookup-role-*` only |
 
 Trust policy (replace `<ACCOUNT_ID>` and `<SUB>`):
 

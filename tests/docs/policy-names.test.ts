@@ -19,6 +19,8 @@ const retired = [
   'reviews-api.omedia.co.nz',
   '074109576808',
   '477192333456',
+  // GitHub sends the immutable subject (owner and repo ids); the name-only form no longer matches.
+  'repo:omidta/omedialab-gbp:',
 ];
 
 describe('docs follow the account policy', () => {

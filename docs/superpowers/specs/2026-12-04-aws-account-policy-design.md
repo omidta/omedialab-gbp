@@ -129,8 +129,9 @@ GBP today stores plans itself (`config/plans.json`). That stays until the platfo
 ### 6.5 How code gets deployed
 
 - **GitHub Actions with OIDC is the only deploy path.** Each product account has the GitHub OIDC provider and one role, `github-deploy`, whose only permission is to assume the CDK bootstrap roles.
-  - dev role trust: `repo:omidta/<repo>:ref:refs/heads/main`
-  - prd role trust: `repo:omidta/<repo>:environment:prod`
+  - dev role trust: `repo:omidta@<owner-id>/<repo>@<repo-id>:ref:refs/heads/main`
+  - prd role trust: `repo:omidta@<owner-id>/<repo>@<repo-id>:environment:prod`
+  - Trust uses GitHub's immutable subject (owner and repo ids), so a repo recreated under the same name cannot assume the roles. Read the prefix from `gh api repos/omidta/<repo>/actions/oidc/customization/sub` (`sub_claim_prefix`). (Added 2026-12-05, after the name-only form was rejected on the first GBP PR.)
 - **Approval moves to the pull request.** A second role per account, `github-diff` (read-only, trusted for `pull_request` events), lets CI post `cdk diff` as a PR comment. Merging the PR approves the change, so the deploy job runs `cdk deploy --require-approval never`. Prod additionally needs the GitHub `prod` environment approval. *My call, and a change from the GBP repo's current rule (deploy stops on IAM changes so a human deploys by hand): that rule cannot work when all work happens in cloud sessions with no terminal.*
 - Claude's own AWS access is the AWS MCP connector signed in as the owner through Identity Center, never root: `ReadOnly` for investigation, `Admin` only for the one-time migration (section 9) and for organisation changes not yet in `omedia-aws`, with the owner approving each step.
 
