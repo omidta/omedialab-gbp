@@ -49,7 +49,7 @@ export class EdgeStack extends Stack {
       visibilityConfig: visibility(name),
     });
 
-    if (config.wafEnabled === false) {
+    if (config.wafEnabled === false && !config.retainWebAcl) {
       this.webAclArn = undefined;
       addResourceGroup(this, config);
       return;
@@ -78,7 +78,7 @@ export class EdgeStack extends Stack {
         managed('AWSManagedRulesAmazonIpReputationList', 3),
       ],
     });
-    this.webAclArn = acl.attrArn;
+    this.webAclArn = config.wafEnabled === false ? undefined : acl.attrArn;
     addResourceGroup(this, config);
   }
 }

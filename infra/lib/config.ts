@@ -14,6 +14,11 @@ export interface EnvConfig {
   wafRateLimitPer5Min: number;
   /** Create the CloudFront web ACL (fixed ~USD 9/month). Defaults to true. Off in both envs until there are more clients. */
   wafEnabled?: boolean;
+  /**
+   * Keep a deployed web ACL, detached, for one deploy after turning `wafEnabled` off: WAF refuses to delete
+   * an ACL that CloudFront still uses, so the distribution must drop it first. Remove it on the next deploy.
+   */
+  retainWebAcl?: boolean;
   alertEmail: string;
   monthlyBudgetUsd: number;
   /** Value of the `owner` tag. Defaults to `omedia`. */
