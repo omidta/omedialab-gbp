@@ -99,7 +99,7 @@ The repo’s tsconfig, lint and CI cover `framer/`. The React, react-dom and tes
 - One shared loader per page. It adds Google’s bootstrap script once, then `importLibrary('places')`. Several components on one page share it.
 - Two components on one page with different keys: the first key wins, and the second falls back to Buttons.
 - Load failure (bad key, referrer not allowed, API not enabled) or an error reported by Google’s element: the live site falls back to the Buttons layout, so visitors still get the links.
-- **Canvas and Framer preview never load Google** (decision, see 5.5). Keys are locked to the site’s own domains, so Google refuses them on Framer’s domains, and canvas views would also use free loads. Google is loaded only on the published site.
+- **The Framer editor canvas never loads Google** (decision, see 5.5). Keys are locked to the site’s own domains, so Google refuses them on Framer’s domains, and canvas views would also use free loads. Framer reports its preview window and the published site the same way, so the preview window loads Google like the live site and falls back to buttons where the key isn’t allowed. (Amended 2026-12-05 while planning.)
 
 ### 5.5 Missing settings
 
