@@ -35,7 +35,13 @@ describe('framer build', () => {
   });
 
   it('each build names the product and "for Google reviews" in its header', () => {
-    expect(read(FILES[0]!)).toMatch(/^\/\/ Review Spotlight Free .*for Google reviews/);
-    expect(read(FILES[1]!)).toMatch(/^\/\/ Review Spotlight Pro .*for Google reviews/);
+    expect(read(FILES[0]!)).toMatch(/^\/\/ @ts-nocheck\n\/\/ Review Spotlight Free .*for Google reviews/);
+    expect(read(FILES[1]!)).toMatch(/^\/\/ @ts-nocheck\n\/\/ Review Spotlight Pro .*for Google reviews/);
+  });
+
+  it('keeps JSX syntax, which Framer needs to detect a code component', () => {
+    expect(read(FILES[0]!)).toContain('<ReviewSpotlight');
+    expect(read(FILES[1]!)).toContain('<ReviewSpotlight');
+    for (const f of FILES) expect(read(f)).not.toContain('react/jsx-runtime');
   });
 });

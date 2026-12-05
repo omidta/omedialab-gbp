@@ -23,7 +23,7 @@ for (const { name, title } of ENTRIES) {
     entryPoints: [join(here, 'src', `${name}.tsx`)],
     bundle: true,
     format: 'esm',
-    jsx: 'automatic',
+    jsx: 'preserve', // Framer only detects a code component whose file contains JSX
     target: 'es2022',
     external: ['react', 'react/jsx-runtime', 'framer'],
     minify: false,
@@ -33,7 +33,8 @@ for (const { name, title } of ENTRIES) {
     logLevel: 'silent',
   });
   const code = toFramerDefaultExport(result.outputFiles[0].text, name);
-  const header = `// ${title} ${version}, for Google reviews. Built from O’Media Lab’s source; edit the source, not this file.\n`;
+  // Framer type-checks code files; the bundled output is plain JavaScript, so skip that check.
+  const header = `// @ts-nocheck\n// ${title} ${version}, for Google reviews. Built from O’Media Lab’s source; edit the source, not this file.\n`;
   writeFileSync(join(here, 'dist', `${name}.tsx`), header + code);
 }
 
