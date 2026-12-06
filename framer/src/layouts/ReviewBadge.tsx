@@ -9,6 +9,8 @@ import type { LayoutProps } from './types.js';
 
 const FOCUS_CSS = '.rs-link:focus-visible{outline:2px solid var(--rs-focus);outline-offset:2px}';
 const EMPTY_STAR = '#C9D1D1';
+/** The gold of Google's own stars: the colour people already read as a rating. */
+const STAR_GOLD = '#FBBC04';
 const count = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'review' : 'reviews'}`;
 
 export function ReviewBadge({ s }: LayoutProps) {
@@ -49,7 +51,7 @@ export function ReviewBadge({ s }: LayoutProps) {
       style={style}
     >
       <style>{FOCUS_CSS}</style>
-      <span style={{ fontSize: '20px', fontWeight: 600 }}>{rating}</span>
+      <span style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>{rating}</span>
       <Stars s={s} />
       <span style={{ opacity: 0.8 }}>{count(s.badgeCount)} on Google ↗</span>
     </a>
@@ -70,7 +72,7 @@ function Stars({ s }: { s: SpotlightSettings }) {
           width: `${(s.badgeRating / 5) * 100}%`,
           overflow: 'hidden',
           whiteSpace: 'nowrap',
-          color: s.primaryColor,
+          color: STAR_GOLD,
         }}
       >
         ★★★★★

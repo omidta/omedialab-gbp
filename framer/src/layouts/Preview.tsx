@@ -68,7 +68,7 @@ function SetupNotes({ notes }: { notes: string[] }) {
 }
 
 function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
-  const box: CSSProperties = { ...panelStyle(s), padding: '20px 22px', boxSizing: 'border-box' };
+  const box: CSSProperties = { ...panelStyle(s), padding: '16px', boxSizing: 'border-box' };
   const panel = { 'data-rs-panel': s.panel };
   const buttons = s.showButtons ? <ReviewButtons s={s} /> : null;
 
@@ -89,7 +89,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
             padding: 0,
           }}
         >
-          <div style={{ position: 'absolute', left: 14, top: 14, background: '#FFFFFF', borderRadius: 6, padding: 12 }}>
+          <div style={{ position: 'absolute', left: 12, top: 12, background: '#FFFFFF', borderRadius: 6, padding: 12 }}>
             <Name size={15} />
             <Rating />
           </div>
@@ -97,7 +97,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       );
     case 'compactCard':
       return (
-        <div {...panel} style={{ ...box, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div {...panel} style={{ ...box, display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div>
             <Name size={22} />
             <Rating />
@@ -109,7 +109,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       );
     case 'compactStrip':
       return (
-        <div {...panel} style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+        <div {...panel} style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
           <div style={{ flex: '1 1 320px' }}>
             <Name size={18} />
             <Rating />
@@ -124,12 +124,12 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
           {...panel}
           style={{
             ...box,
-            padding: '12px 14px',
+            padding: '12px 16px',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'stretch',
             justifyContent: 'space-between',
-            gap: '8px 12px',
+            gap: '12px',
           }}
         >
           <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -153,14 +153,14 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
       return (
         <div
           {...panel}
-          style={{ ...box, maxWidth: `${FULL_BOX_MAX_WIDTH}px`, display: 'flex', flexDirection: 'column', gap: '14px' }}
+          style={{ ...box, maxWidth: `${FULL_BOX_MAX_WIDTH}px`, display: 'flex', flexDirection: 'column', gap: '12px' }}
         >
           <div>
             <Name size={22} />
             <Rating />
             <Meta />
             {[1, 2].map((i) => (
-              <div key={i} style={{ borderTop: `1px solid ${s.borderColor}`, marginTop: 14, paddingTop: 14 }}>
+              <div key={i} style={{ borderTop: `1px solid ${s.borderColor}`, marginTop: 12, paddingTop: 12 }}>
                 <div style={{ fontWeight: 500 }}>Reviewer name</div>
                 <Stars />
                 <div style={{ fontSize: 14, opacity: 0.8 }}>Review text from Google appears here.</div>

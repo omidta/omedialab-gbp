@@ -35,7 +35,7 @@ export function MinimalStrip({ s, onError }: LayoutProps) {
         // sit on their own line and keep their normal height.
         alignItems: 'stretch',
         justifyContent: 'space-between',
-        gap: '8px 12px',
+        gap: '12px',
         padding: logo ? '8px 12px 8px 16px' : '8px 12px 8px 4px',
         overflow: 'hidden',
       }}

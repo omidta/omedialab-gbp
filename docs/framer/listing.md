@@ -15,7 +15,7 @@ Your Google rating as a badge, on a map, or as buttons to read and leave reviews
 Most people check a business’s Google rating before they get in touch. Review Spotlight Free puts that rating on your own page.
 
 - **Map layout:** Google’s map card with your stars and review count, inside a frame in your colours and corners. The Maps Embed API it uses has no charge and no limit.
-- **Buttons layout:** “See all reviews” and “Leave a review”, linking straight to your Google page. These need only your place ID, not even a key.
+- **Buttons layout:** “Leave a review” (the main button) and “See all reviews”, linking straight to your Google page. These need only your place ID, not even a key.
 - **Rating badge (no API):** your stars, rating and review count in one link to your Google reviews. You type the rating and count from your listing, so it needs no key and no Google Cloud account; update the numbers when they change.
 - Your font, colours and corner radius come from Framer’s panel.
 - **Panel:** Floating (frosted, see-through, soft shadow) or Flat (solid with a thin border).

@@ -4,8 +4,13 @@ import type { LayoutProps } from './types.js';
 
 const FOCUS_CSS = '.rs-link:focus-visible{outline:2px solid var(--rs-focus);outline-offset:2px}';
 
+/** Both buttons open Google in a new tab; the arrow says so without being read out. */
+const NEW_TAB = <span aria-hidden="true" style={{ marginLeft: '6px', fontSize: '0.9em' }}>↗</span>;
+
 /**
- * "See all reviews" and "Leave a review": plain links to Google, so they cost nothing.
+ * "Leave a review" and "See all reviews": plain links to Google, so they cost nothing.
+ * Leaving a review is the action the component exists for, so it leads, filled; reading them is the
+ * quieter second choice, outlined. Google's rating above them is what builds the trust.
  * `inline` sizes each button to its label so the pair stays in one row beside other content.
  */
 export function ReviewButtons({ s, inline = false }: LayoutProps & { inline?: boolean }) {
@@ -32,21 +37,23 @@ export function ReviewButtons({ s, inline = false }: LayoutProps & { inline?: bo
       <style>{FOCUS_CSS}</style>
       <a
         className="rs-link"
-        href={reviewsUrl(s.placeId)}
+        href={writeReviewUrl(s.placeId)}
         target="_blank"
         rel="noopener"
         style={{ ...common, background: s.primaryColor, color: '#FFFFFF' }}
       >
-        {s.seeAllLabel} ↗
+        {s.leaveLabel}
+        {NEW_TAB}
       </a>
       <a
         className="rs-link"
-        href={writeReviewUrl(s.placeId)}
+        href={reviewsUrl(s.placeId)}
         target="_blank"
         rel="noopener"
-        style={{ ...common, background: s.surfaceColor, color: s.primaryColor }}
+        style={{ ...common, background: 'transparent', color: s.primaryColor }}
       >
-        {s.leaveLabel}
+        {s.seeAllLabel}
+        {NEW_TAB}
       </a>
     </div>
   );

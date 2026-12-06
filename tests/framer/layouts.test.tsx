@@ -32,7 +32,7 @@ function links(container: HTMLElement): HTMLAnchorElement[] {
 describe('layouts', () => {
   it('ReviewButtons renders two links with the right hrefs, target _blank and rel noopener', () => {
     const { container } = render(<ReviewButtons s={s} />);
-    const [all, leave] = links(container);
+    const [leave, all] = links(container);
     expect(links(container)).toHaveLength(2);
     expect(all!.href).toBe(`https://search.google.com/local/reviews?placeid=${PLACE}`);
     expect(leave!.href).toBe(`https://search.google.com/local/writereview?placeid=${PLACE}`);
@@ -42,6 +42,35 @@ describe('layouts', () => {
       expect(a.target).toBe('_blank');
       expect(a.rel).toContain('noopener');
       expect(a.style.minHeight).toBe('44px');
+    }
+  });
+
+  it('"Leave a review" leads: first and filled; "See all reviews" follows, outlined', () => {
+    const { container } = render(<ReviewButtons s={s} />);
+    const [leave, all] = links(container);
+    expect(leave!.href).toContain('/writereview');
+    expect(leave!.style.background).toBe('rgb(0, 128, 128)');
+    expect(leave!.style.color).toBe('rgb(255, 255, 255)');
+    expect(all!.href).toContain('/reviews');
+    expect(all!.style.backgroundColor).toBe('transparent');
+    expect(all!.style.color).toBe('rgb(0, 128, 128)');
+    // Both open Google in a new tab, so both carry the same quiet marker, hidden from screen readers.
+    for (const a of [leave!, all!]) {
+      const mark = a.querySelector('[aria-hidden="true"]')!;
+      expect(mark.textContent).toBe('↗');
+    }
+  });
+
+  it('every panel spaces its parts 12px apart', () => {
+    for (const C of [CompactCard, CompactStrip, FullBox, MinimalStrip]) {
+      const { container } = render(<C s={s} />);
+      expect(container.querySelector<HTMLElement>('[data-rs-panel]')!.style.gap).toBe('12px');
+      cleanup();
+    }
+    for (const layout of ['compactCard', 'compactStrip', 'fullBox', 'minimalStrip'] as const) {
+      const { container } = render(<Preview s={s} layout={layout} notes={[]} />);
+      expect(container.querySelector<HTMLElement>('[data-rs-panel]')!.style.gap).toBe('12px');
+      cleanup();
     }
   });
 
@@ -64,6 +93,14 @@ describe('layouts', () => {
     expect(a[0]!.textContent).toContain('1,313 reviews on Google');
     expect(container.querySelector<HTMLElement>('[data-stars-fill]')!.style.width).toBe('90%');
     expect(container.querySelector('[data-google-element], iframe, img')).toBeNull();
+  });
+
+  it('ReviewBadge leads with a bold rating and the gold stars people know from Google', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 4.5, badgeCount: 20 }} />);
+    const number = [...container.querySelectorAll<HTMLElement>('span')].find((e) => e.textContent === '4.5')!;
+    expect(number.style.fontSize).toBe('22px');
+    expect(number.style.fontWeight).toBe('700');
+    expect(container.querySelector<HTMLElement>('[data-stars-fill]')!.style.color).toBe('rgb(251, 188, 4)');
   });
 
   it('ReviewBadge says "1 review" and, with no reviews, links to leaving the first one', () => {

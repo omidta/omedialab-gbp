@@ -44,7 +44,7 @@ The full box is at most 400px wide and scrolls inside after about 560px, so it f
 ## What you see where
 
 - **In the Framer editor and Framer’s Preview window** you see a placeholder (“Your business”, grey stars, “Rating from Google”) in your colours and font. Your real name and rating appear only on the published site. Framer’s editor and Preview run on a domain every Framer user shares, so your key shouldn’t allow it, and the placeholder keeps your free allowance for real visitors.
-- **On your published site** the component loads Google. If Google refuses the key there (for example on a domain you didn’t add), or the box doesn’t load within about 12 seconds, it shows the “See all reviews” and “Leave a review” buttons instead, so visitors always get a way to your reviews.
+- **On your published site** the component loads Google. If Google refuses the key there (for example on a domain you didn’t add), or the box doesn’t load within about 12 seconds, it shows the “Leave a review” and “See all reviews” buttons instead, so visitors always get a way to your reviews.
 
 ## What it costs
 
