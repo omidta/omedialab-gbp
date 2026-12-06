@@ -184,6 +184,45 @@ describe('layouts', () => {
     expect(links(container)).toHaveLength(2);
   });
 
+  it('CompactStrip asks Google for rating, type, price and open-now, with no photo: the logo takes its place', () => {
+    const { container } = render(<CompactStrip s={s} />);
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    const config = el.querySelector('gmp-place-content-config')!;
+    expect([...config.children].map((c) => c.tagName.toLowerCase())).toEqual([
+      'gmp-place-rating', 'gmp-place-type', 'gmp-place-price', 'gmp-place-open-now-status',
+    ]);
+    expect(el.querySelector('gmp-place-standard-content, gmp-place-media')).toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+    cleanup();
+    const withLogo = { ...s, logo: { src: 'https://example.com/logo.png', alt: 'O’Media Lab logo' } };
+    const { container: c2 } = render(<CompactStrip s={withLogo} />);
+    const img = c2.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe('https://example.com/logo.png');
+    expect(img.closest('[data-rs-panel]')!.contains(c2.querySelector('gmp-place-details-compact'))).toBe(true);
+  });
+
+  it('CompactStrip follows the minimal strip: narrow Google box, buttons stacked on the right', () => {
+    const { container } = render(<CompactStrip s={s} />);
+    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+    expect(panel.style.alignItems).toBe('stretch');
+    expect(panel.style.justifyContent).toBe('space-between');
+    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
+    // Wider than the minimal strip's 260px so the type and opening-hours lines fit beside the Maps icon.
+    expect(el.style.width).toBe('300px');
+    expect(el.style.maxWidth).toBe('100%');
+    const group = links(container)[0]!.parentElement!;
+    expect(group.style.flexDirection).toBe('column');
+  });
+
+  it('Preview draws the compact strip like the live one: logo when set, stacked buttons', () => {
+    const { container } = render(
+      <Preview s={{ ...s, logo: { src: 'https://example.com/logo.png' } }} layout="compactStrip" notes={[]} />,
+    );
+    expect(container.querySelector('img')!.getAttribute('src')).toBe('https://example.com/logo.png');
+    expect(links(container)[0]!.parentElement!.style.flexDirection).toBe('column');
+    expect(container.querySelector<HTMLElement>('[data-rs-panel]')!.style.alignItems).toBe('stretch');
+  });
+
   it('FullBox renders gmp-place-details configured to show reviews', () => {
     const { container } = render(<FullBox s={s} />);
     const el = container.querySelector('gmp-place-details')!;

@@ -11,5 +11,8 @@ export const STANDARD_CONTENT = 'gmp-place-standard-content';
 /** Fired when Google refuses the request (key not allowed, API not enabled). Does not bubble. */
 export const CONTENT_CONFIG = 'gmp-place-content-config';
 export const RATING = 'gmp-place-rating';
+export const TYPE = 'gmp-place-type';
+export const PRICE = 'gmp-place-price';
+export const OPEN_NOW_STATUS = 'gmp-place-open-now-status';
 export const ERROR_EVENT = 'gmp-error';
 export const LOAD_EVENT = 'gmp-load';

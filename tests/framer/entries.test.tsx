@@ -71,11 +71,12 @@ describe('Framer entries', () => {
     expect(loadPlaces).not.toHaveBeenCalled();
   });
 
-  it('Pro has a Logo image control shown only for the minimal strip; Free has none', () => {
+  it('Pro has a Logo image control shown only for the two strips; Free has none', () => {
     const logo = registeredControls.get(ReviewSpotlightPro)!.logo as { type: string; hidden: (p: object) => boolean };
     expect(logo.type).toBe('responsiveimage');
     expect(logo.hidden({ layout: 'minimalStrip' })).toBe(false);
-    expect(logo.hidden({ layout: 'compactStrip' })).toBe(true);
+    expect(logo.hidden({ layout: 'compactStrip' })).toBe(false);
+    expect(logo.hidden({ layout: 'compactCard' })).toBe(true);
     expect(logo.hidden({})).toBe(true);
     expect(registeredControls.get(ReviewSpotlightFree)).not.toHaveProperty('logo');
   });

@@ -68,8 +68,8 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
     controls.logo = {
       type: ControlType.ResponsiveImage,
       title: 'Logo',
-      description: 'Optional. Shows beside Google’s box; the “Google Maps” logo stays.',
-      hidden: (p: Props) => (p.layout ?? DEFAULTS.layout) !== 'minimalStrip',
+      description: 'Optional. Shows beside Google’s box in the two strips, in place of Google’s photo; the “Google Maps” logo stays.',
+      hidden: (p: Props) => !['minimalStrip', 'compactStrip'].includes(p.layout ?? DEFAULTS.layout),
     };
   }
   const notBadge = (p: Props) => (p.layout ?? DEFAULTS.layout) !== 'badge';

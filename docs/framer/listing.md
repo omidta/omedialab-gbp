@@ -43,7 +43,7 @@ Google’s rating and reviews box on your Framer site, in your fonts and colours
 Everything in Free, plus Google’s own Places boxes, styled with your brand:
 
 - **Compact card:** name, stars and review count, with the two review buttons underneath. Fits a sidebar or contact page.
-- **Compact strip:** the same in one row that wraps on phones. Fits under a hero or above the footer.
+- **Compact strip:** like the minimal strip, with your category, price and whether you’re open now. No Google photo: your own logo goes in its place if you add one. Fits under a hero or above the footer.
 - **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it, all in one slim panel. Add your own logo if you like.
 - **Full box:** Google’s Place Details box with reviews, then the buttons. At most 400px wide; long reviews scroll inside.
 

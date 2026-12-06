@@ -108,47 +108,9 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         </div>
       );
     case 'compactStrip':
-      return (
-        <div {...panel} style={{ ...box, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-          <div style={{ flex: '1 1 320px' }}>
-            <Name size={18} />
-            <Rating />
-            <Attribution />
-          </div>
-          {buttons && <div style={{ flex: '0 1 400px' }}>{buttons}</div>}
-        </div>
-      );
+      return <StripDrawing s={s} box={box} panel={panel} meta />;
     case 'minimalStrip':
-      return (
-        <div
-          {...panel}
-          style={{
-            ...box,
-            padding: '12px 16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'stretch',
-            justifyContent: 'space-between',
-            gap: '12px',
-          }}
-        >
-          <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {s.logo?.src && (
-              <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 40, width: 'auto', maxWidth: 88, objectFit: 'contain' }} />
-            )}
-            <div>
-              <Name size={17} />
-              <Rating />
-              <Attribution />
-            </div>
-          </div>
-          {s.showButtons && (
-            <div style={{ flex: '0 1 auto', display: 'flex' }}>
-              <ReviewButtons s={s} stacked />
-            </div>
-          )}
-        </div>
-      );
+      return <StripDrawing s={s} box={box} panel={panel} />;
     case 'fullBox':
       return (
         <div
@@ -172,6 +134,41 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         </div>
       );
   }
+}
+
+/** Both strips, as the live ones lay out: logo, name and rating (plus type and hours for the compact strip), stacked buttons. */
+function StripDrawing({ s, box, panel, meta = false }: { s: SpotlightSettings; box: CSSProperties; panel: object; meta?: boolean }) {
+  return (
+    <div
+      {...panel}
+      style={{
+        ...box,
+        padding: '12px 16px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'stretch',
+        justifyContent: 'space-between',
+        gap: '12px',
+      }}
+    >
+      <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {s.logo?.src && (
+          <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 40, width: 'auto', maxWidth: 88, objectFit: 'contain' }} />
+        )}
+        <div>
+          <Name size={17} />
+          <Rating />
+          {meta && <Meta />}
+          <Attribution />
+        </div>
+      </div>
+      {s.showButtons && (
+        <div style={{ flex: '0 1 auto', display: 'flex' }}>
+          <ReviewButtons s={s} stacked />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Name({ size }: { size: number }) {
