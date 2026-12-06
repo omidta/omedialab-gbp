@@ -37,14 +37,12 @@ Want Google’s reviews box on the page itself? See **Review Spotlight Pro**.
 **Subtitle:** for Google reviews
 
 **Short description (one line):**
-Google’s rating and reviews box on your Framer site, in your fonts and colours, in four layouts.
+Google’s rating and reviews box on your Framer site, in your fonts and colours, in two layouts.
 
 **Description:**
 Everything in Free, plus Google’s own Places boxes, styled with your brand:
 
 - **Compact card:** name, stars and review count, with the two review buttons underneath. Fits a sidebar or contact page.
-- **Compact strip:** the same in one row that wraps on phones. Fits under a hero or above the footer.
-- **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it, all in one slim panel. Add your own logo if you like.
 - **Full box:** Google’s Place Details box with reviews, then the buttons. At most 400px wide; long reviews scroll inside.
 
 Every layout sits in a Floating panel (frosted, with a soft shadow) or a Flat one, your choice.
@@ -66,7 +64,7 @@ If Google refuses your key on a page, the compact and full boxes switch to the r
 ## Screenshots to take (from the test page)
 
 1. Pro compact card, desktop, in O’Media Lab teal.
-2. Pro compact strip on a phone width, showing the wrap.
+2. Pro compact card on a phone width.
 3. Pro full box with reviews.
 4. Free Map layout, and the Buttons layout beside it.
 5. The editor preview with the setup note, showing what buyers see before adding a key.

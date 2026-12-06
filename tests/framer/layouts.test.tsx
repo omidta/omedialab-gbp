@@ -4,10 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RENDER_TIMEOUT_MS } from '../../framer/src/layouts/useGmpError.js';
 import { normalizeSettings } from '../../framer/src/core/settings.js';
 import { CompactCard } from '../../framer/src/layouts/CompactCard.js';
-import { CompactStrip } from '../../framer/src/layouts/CompactStrip.js';
 import { FullBox } from '../../framer/src/layouts/FullBox.js';
 import { MapEmbed } from '../../framer/src/layouts/MapEmbed.js';
-import { MinimalStrip } from '../../framer/src/layouts/MinimalStrip.js';
 import { Preview } from '../../framer/src/layouts/Preview.js';
 import { ReviewBadge } from '../../framer/src/layouts/ReviewBadge.js';
 import { ReviewButtons } from '../../framer/src/layouts/ReviewButtons.js';
@@ -24,6 +22,15 @@ const s = normalizeSettings({
 });
 
 afterEach(cleanup);
+
+/** Google's four-colour G, unchanged, hidden from screen readers (the text beside it says "Google"). */
+function expectGoogleG(el: HTMLElement) {
+  const svg = el.querySelector('svg');
+  expect(svg).not.toBeNull();
+  expect(svg!.getAttribute('aria-hidden')).toBe('true');
+  const fills = [...svg!.querySelectorAll('path')].map((p) => p.getAttribute('fill')).sort();
+  expect(fills).toEqual(['#34A853', '#4285F4', '#EA4335', '#FBBC05']);
+}
 
 function links(container: HTMLElement): HTMLAnchorElement[] {
   return [...container.querySelectorAll('a')];
@@ -62,12 +69,12 @@ describe('layouts', () => {
   });
 
   it('every panel spaces its parts 12px apart', () => {
-    for (const C of [CompactCard, CompactStrip, FullBox, MinimalStrip]) {
+    for (const C of [CompactCard, FullBox]) {
       const { container } = render(<C s={s} />);
       expect(container.querySelector<HTMLElement>('[data-rs-panel]')!.style.gap).toBe('12px');
       cleanup();
     }
-    for (const layout of ['compactCard', 'compactStrip', 'fullBox', 'minimalStrip'] as const) {
+    for (const layout of ['compactCard', 'fullBox'] as const) {
       const { container } = render(<Preview s={s} layout={layout} notes={[]} />);
       expect(container.querySelector<HTMLElement>('[data-rs-panel]')!.style.gap).toBe('12px');
       cleanup();
@@ -174,16 +181,6 @@ describe('layouts', () => {
     expect(links(container)).toHaveLength(2);
   });
 
-  it('CompactStrip renders the element and the buttons in a wrapping row', () => {
-    const { container } = render(<CompactStrip s={s} />);
-    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
-    expect(el.getAttribute('orientation')).toBe('horizontal');
-    const row = container.firstElementChild as HTMLElement;
-    expect(row.style.flexWrap).toBe('wrap');
-    expect(row.contains(el)).toBe(true);
-    expect(links(container)).toHaveLength(2);
-  });
-
   it('FullBox renders gmp-place-details configured to show reviews', () => {
     const { container } = render(<FullBox s={s} />);
     const el = container.querySelector('gmp-place-details')!;
@@ -192,34 +189,9 @@ describe('layouts', () => {
     expect(links(container)).toHaveLength(2);
   });
 
-  it('MinimalStrip asks Google for the rating only: no photo, category or hours', () => {
-    const { container } = render(<MinimalStrip s={s} />);
-    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
-    expect(el.getAttribute('orientation')).toBe('horizontal');
-    expect(el.querySelector('gmp-place-details-place-request')!.getAttribute('place')).toBe(PLACE);
-    const config = el.querySelector('gmp-place-content-config')!;
-    expect([...config.children].map((c) => c.tagName.toLowerCase())).toEqual(['gmp-place-rating']);
-    expect(el.querySelector('gmp-place-standard-content, gmp-place-all-content, gmp-place-media')).toBeNull();
-    expect(links(container)).toHaveLength(2);
-  });
-
-  it('MinimalStrip shows the logo inside the panel when one is set, and no image otherwise', () => {
-    const withLogo = { ...s, logo: { src: 'https://example.com/logo.png', alt: 'O’Media Lab logo' } };
-    const { container } = render(<MinimalStrip s={withLogo} />);
-    const img = container.querySelector('img')!;
-    expect(img.getAttribute('src')).toBe('https://example.com/logo.png');
-    expect(img.getAttribute('alt')).toBe('O’Media Lab logo');
-    const card = img.closest<HTMLElement>('[data-rs-panel]')!;
-    expect(card.contains(container.querySelector('gmp-place-details-compact'))).toBe(true);
-    expect(card.style.borderRadius).toBe('8px');
-    cleanup();
-    const { container: bare } = render(<MinimalStrip s={s} />);
-    expect(bare.querySelector('img')).toBeNull();
-  });
-
   it('showButtons false hides the buttons', () => {
     const quiet = { ...s, showButtons: false };
-    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+    for (const C of [CompactCard, FullBox]) {
       const { container } = render(<C s={quiet} />);
       expect(links(container)).toHaveLength(0);
       cleanup();
@@ -227,7 +199,7 @@ describe('layouts', () => {
   });
 
   it('no component sets display:none, visibility or opacity on a Google element', () => {
-    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+    for (const C of [CompactCard, FullBox]) {
       const { container } = render(<C s={s} />);
       for (const el of container.querySelectorAll<HTMLElement>('*')) {
         if (!el.tagName.toLowerCase().startsWith('gmp-')) continue;
@@ -240,7 +212,7 @@ describe('layouts', () => {
   });
 
   it('Google layouts report gmp-error through onError', () => {
-    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+    for (const C of [CompactCard, FullBox]) {
       let called = 0;
       const { container } = render(<C s={s} onError={() => called++} />);
       container.querySelector('[data-google-element]')!.dispatchEvent(new Event('gmp-error'));
@@ -252,7 +224,7 @@ describe('layouts', () => {
   it('Google layouts fall back when Google never says it loaded', () => {
     vi.useFakeTimers();
     try {
-      for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+      for (const C of [CompactCard, FullBox]) {
         let called = 0;
         render(<C s={s} onError={() => called++} />);
         act(() => vi.advanceTimersByTime(RENDER_TIMEOUT_MS - 1));
@@ -280,7 +252,7 @@ describe('layouts', () => {
   });
 
   it('each layout but the plain buttons draws one panel: floating by default, flat when asked', () => {
-    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox, ReviewBadge, MapEmbed]) {
+    for (const C of [CompactCard, FullBox, ReviewBadge, MapEmbed]) {
       const { container } = render(<C s={s} />);
       const panels = container.querySelectorAll('[data-rs-panel]');
       expect(panels).toHaveLength(1);
@@ -295,7 +267,7 @@ describe('layouts', () => {
   });
 
   it('inside the panel Google’s box drops its own border, and lets the frosted surface show when floating', () => {
-    for (const C of [CompactCard, CompactStrip, MinimalStrip, FullBox]) {
+    for (const C of [CompactCard, FullBox]) {
       const { container } = render(<C s={s} />);
       const panel = container.querySelector('[data-rs-panel]')!;
       const el = container.querySelector<HTMLElement>('[data-google-element]')!;
@@ -310,49 +282,21 @@ describe('layouts', () => {
     }
   });
 
-  it('MinimalStrip keeps the logo, Google’s rating and both buttons in the one panel', () => {
-    const withLogo = { ...s, logo: { src: 'https://example.com/logo.png' } };
-    const { container } = render(<MinimalStrip s={withLogo} />);
-    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
-    expect(panel.contains(container.querySelector('img'))).toBe(true);
-    expect(panel.contains(container.querySelector('gmp-place-details-compact'))).toBe(true);
-    for (const a of links(container)) expect(panel.contains(a)).toBe(true);
-    expect(panel.style.flexWrap).toBe('wrap');
-  });
-
-  it('the minimal strip stacks its two buttons at normal size beside Google’s box, live and in the preview', () => {
-    // Two 44px buttons and an 8px gap are about as tall as Google’s box, so the stack lines up with it
-    // without blowing the buttons up. Both are the same width, the widest label’s.
-    for (const ui of [<MinimalStrip key="live" s={s} />, <Preview key="preview" s={s} layout="minimalStrip" notes={[]} />]) {
-      const [a, b] = links(render(ui).container);
-      const group = a!.parentElement!;
-      expect(group.style.flexDirection).toBe('column');
-      expect(group.style.justifyContent).toBe('center');
-      expect(group.style.gap).toBe('8px');
-      for (const link of [a!, b!]) {
-        expect(link.style.flex).toBe('0 0 auto'); // flex: none, as jsdom reports it
-        expect(link.style.minHeight).toBe('44px');
-        expect(link.style.whiteSpace).toBe('nowrap');
-      }
-      expect(group.parentElement!.style.flex).toBe('0 1 auto');
+  it('the rating badge shows Google’s G beside the word Google, as a pill, with buttons, and with no reviews yet', () => {
+    const cases = [
+      <ReviewBadge key="pill" s={{ ...s, layout: 'badge', badgeRating: 4.6, badgeCount: 1843 }} />,
+      <ReviewBadge key="strip" s={{ ...s, layout: 'badge', badgeRating: 4.6, badgeCount: 1843, badgeButtons: true }} />,
+      <ReviewBadge key="none" s={{ ...s, layout: 'badge', badgeCount: 0 }} />,
+      <ReviewBadge key="none-strip" s={{ ...s, layout: 'badge', badgeCount: 0, badgeButtons: true }} />,
+    ];
+    for (const ui of cases) {
+      const { container } = render(ui);
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expectGoogleG(svg!.parentElement!);
+      expect(svg!.parentElement!.textContent).toContain('Google');
       cleanup();
     }
-  });
-
-  it('the minimal strip keeps Google’s box narrow, so its Maps icon sits by the name and attribution', () => {
-    const { container } = render(<MinimalStrip s={s} />);
-    const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
-    const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
-    // Google's box has no natural width, so it gets a set one; stretching it pushed the icon to the far right.
-    expect(el.style.width).toBe('260px');
-    expect(el.style.maxWidth).toBe('100%');
-    expect(el.style.flex).toBe('0 1 auto');
-    expect(el.parentElement!.style.flex).toBe('0 1 auto');
-    // Content on the left, buttons on the right.
-    expect(panel.style.justifyContent).toBe('space-between');
-
-    const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
-    expect(preview.querySelector<HTMLElement>('[data-rs-panel]')!.style.justifyContent).toBe('space-between');
   });
 
   it('other layouts keep the full-width 180px buttons', () => {
@@ -378,9 +322,9 @@ describe('layouts', () => {
     expect(panel.getAttribute('data-rs-panel')).toBe('floating');
     expect(panel.style.maxWidth).toBe('400px');
     cleanup();
-    const { container: strip } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
-    const stripPanel = strip.querySelector('[data-rs-panel]')!;
-    for (const a of links(strip)) expect(stripPanel.contains(a)).toBe(true);
+    const { container: card } = render(<Preview s={s} layout="compactCard" notes={[]} />);
+    const cardPanel = card.querySelector('[data-rs-panel]')!;
+    for (const a of links(card)) expect(cardPanel.contains(a)).toBe(true);
   });
 
   it('Preview shows neutral placeholder data (no made-up rating), the label and each note', () => {
@@ -402,14 +346,4 @@ describe('layouts', () => {
     expect(container.textContent).toContain('12 reviews on Google');
   });
 
-  it('Preview draws the minimal strip with name and rating only, and the logo when set', () => {
-    const { container } = render(
-      <Preview s={{ ...s, logo: { src: 'https://example.com/logo.png' } }} layout="minimalStrip" notes={[]} />,
-    );
-    const text = container.textContent ?? '';
-    expect(text).toContain('Your business');
-    expect(text).toContain('Rating from Google');
-    expect(text).not.toContain('Category');
-    expect(container.querySelector('img')!.getAttribute('src')).toBe('https://example.com/logo.png');
-  });
 });

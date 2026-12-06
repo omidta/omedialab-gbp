@@ -39,9 +39,9 @@ describe('Review Spotlight buyer docs', () => {
     expect(guide).toMatch(/preview/i);
   });
 
-  it('the listing describes the minimal strip and says the Google Maps logo stays', () => {
-    expect(listing).toMatch(/\*\*Minimal strip:\*\*[^\n]*name[^\n]*rating/i);
-    expect(listing).toMatch(/Minimal strip[^\n]*logo/i);
+  it('the listing has no strips, describes the compact card, and says the Google Maps attribution stays', () => {
+    expect(listing).not.toMatch(/strip/i);
+    expect(listing).toMatch(/\*\*Compact card:\*\*[^\n]*stars[^\n]*buttons/i);
     expect(listing).toMatch(/“Google Maps” (logo|attribution) stay/);
   });
 

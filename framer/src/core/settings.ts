@@ -1,14 +1,10 @@
-export type Layout = 'map' | 'buttons' | 'badge' | 'compactCard' | 'compactStrip' | 'minimalStrip' | 'fullBox';
+export type Layout = 'map' | 'buttons' | 'badge' | 'compactCard' | 'fullBox';
 
 export const FREE_LAYOUTS: readonly Layout[] = ['map', 'buttons', 'badge'];
-export const GOOGLE_LAYOUTS: readonly Layout[] = ['compactCard', 'compactStrip', 'minimalStrip', 'fullBox'];
+export const GOOGLE_LAYOUTS: readonly Layout[] = ['compactCard', 'fullBox'];
 
-/** Framer's ResponsiveImage control value. */
-export interface LogoImage {
-  src?: string;
-  srcSet?: string;
-  alt?: string;
-}
+/** Layouts that were removed, and what a site saved with one shows instead. */
+const REMOVED_LAYOUTS: Record<string, Layout> = { minimalStrip: 'compactCard', compactStrip: 'compactCard' };
 export const PRO_LAYOUTS: readonly Layout[] = [...FREE_LAYOUTS, ...GOOGLE_LAYOUTS];
 
 /** floating: a frosted, see-through panel with a soft shadow. flat: solid surface and border. */
@@ -28,8 +24,6 @@ export interface SpotlightSettings {
   leaveLabel: string;
   showButtons: boolean;
   mapHeight: number;
-  /** Optional logo beside Google's box in the minimal strip. */
-  logo?: LogoImage;
   /** Badge layout: the rating and review count the buyer copies from their Google listing (no API). */
   badgeRating: number;
   badgeCount: number;
@@ -67,6 +61,7 @@ export function normalizeSettings(input: Partial<SpotlightSettings>): SpotlightS
   const merged = { ...DEFAULTS, ...dropUndefined(input) };
   return {
     ...merged,
+    layout: REMOVED_LAYOUTS[merged.layout] ?? merged.layout,
     apiKey: text(input.apiKey),
     placeId: text(input.placeId),
     licenceKey: text(input.licenceKey),
