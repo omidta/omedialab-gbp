@@ -4,7 +4,7 @@ import { baseStyle, panelStyle } from './base.js';
 import { FULL_BOX_MAX_WIDTH } from './FullBox.js';
 import { ReviewBadge } from './ReviewBadge.js';
 import { ReviewButtons } from './ReviewButtons.js';
-import { SourceLine } from './Strip.js';
+import { SIDE_CELL, SourceLine } from './Strip.js';
 
 // Shown in the Framer editor canvas and Preview window. Draws the chosen layout with neutral
 // placeholder data, so buyers see their colours, font and corners without loading Google, and no
@@ -137,7 +137,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
   }
 }
 
-/** Both strips, as the live ones lay out: logo, name and rating (plus type and hours for the compact strip), stacked buttons. */
+/** Both strips, as the live ones lay out: logo on the left, name and rating in the centre (plus type and hours for the compact strip), stacked buttons on the right. */
 function StripDrawing({ s, box, panel, meta = false }: { s: SpotlightSettings; box: CSSProperties; panel: object; meta?: boolean }) {
   return (
     <div
@@ -148,22 +148,21 @@ function StripDrawing({ s, box, panel, meta = false }: { s: SpotlightSettings; b
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'stretch',
-        justifyContent: 'space-between',
         gap: '12px',
       }}
     >
-      <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ ...SIDE_CELL, justifyContent: 'flex-start', alignItems: 'center' }}>
         {s.logo?.src && (
           <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 40, width: 'auto', maxWidth: 88, objectFit: 'contain' }} />
         )}
-        <div>
-          <Name size={17} />
-          <Rating />
-          {meta && <Meta />}
-          <Attribution />
-        </div>
       </div>
-      <div style={{ flex: '0 1 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '6px' }}>
+      <div style={{ flex: '0 1 auto', alignSelf: 'center' }}>
+        <Name size={17} />
+        <Rating />
+        {meta && <Meta />}
+        <Attribution />
+      </div>
+      <div style={{ ...SIDE_CELL, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end', gap: '6px' }}>
         <SourceLine />
         {s.showButtons && <ReviewButtons s={s} stacked />}
       </div>

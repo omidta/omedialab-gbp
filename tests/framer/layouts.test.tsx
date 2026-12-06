@@ -187,7 +187,7 @@ describe('layouts', () => {
     const { container } = render(<CompactStrip s={s} />);
     const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
     expect(el.getAttribute('orientation')).toBe('horizontal');
-    const row = container.firstElementChild as HTMLElement;
+    const row = container.querySelector<HTMLElement>('[data-rs-panel]')!;
     expect(row.style.flexWrap).toBe('wrap');
     expect(row.contains(el)).toBe(true);
     expect(links(container)).toHaveLength(2);
@@ -214,7 +214,6 @@ describe('layouts', () => {
     const { container } = render(<CompactStrip s={s} />);
     const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
     expect(panel.style.alignItems).toBe('stretch');
-    expect(panel.style.justifyContent).toBe('space-between');
     const el = container.querySelector<HTMLElement>('gmp-place-details-compact')!;
     // Wider than the minimal strip's 260px so the type and opening-hours lines fit beside the Maps icon.
     expect(el.style.width).toBe('300px');
@@ -417,7 +416,7 @@ describe('layouts', () => {
         expect(link.style.minHeight).toBe('44px');
         expect(link.style.whiteSpace).toBe('nowrap');
       }
-      expect(group.parentElement!.style.flex).toBe('0 1 auto');
+      expect(group.parentElement!.style.flex).toBe('1 1 0px');
       cleanup();
     }
   });
@@ -430,12 +429,48 @@ describe('layouts', () => {
     expect(el.style.width).toBe('260px');
     expect(el.style.maxWidth).toBe('100%');
     expect(el.style.flex).toBe('0 1 auto');
-    expect(el.parentElement!.style.flex).toBe('0 1 auto');
-    // Content on the left, buttons on the right.
-    expect(panel.style.justifyContent).toBe('space-between');
+    expect(el.parentElement).toBe(panel);
+  });
 
-    const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
-    expect(preview.querySelector<HTMLElement>('[data-rs-panel]')!.style.justifyContent).toBe('space-between');
+  it('a strip narrower than 560px lines its buttons up on the left with the logo and Google’s box', () => {
+    for (const C of [MinimalStrip, CompactStrip]) {
+      const { container } = render(<C s={s} />);
+      const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+      expect(panel.style.containerType).toBe('inline-size');
+      const right = panel.lastElementChild as HTMLElement;
+      expect(right.classList.contains('rs-strip-end')).toBe(true);
+      const css = container.querySelector('style')!.textContent!;
+      expect(css).toContain('@container (max-width: 560px)');
+      expect(css).toContain('.rs-strip-end{align-items:flex-start !important}');
+      cleanup();
+    }
+  });
+
+  it('both strips put Google’s box in the centre, the logo on the left and the buttons on the right, live and in the preview', () => {
+    const logo = { src: 'https://example.com/logo.png' };
+    const cases = [
+      [<MinimalStrip key='m' s={s} />, true],
+      [<MinimalStrip key='ml' s={{ ...s, logo }} />, true],
+      [<CompactStrip key='cl' s={{ ...s, logo }} />, true],
+      [<Preview key='pm' s={s} layout='minimalStrip' notes={[]} />, false],
+      [<Preview key='pcl' s={{ ...s, logo }} layout='compactStrip' notes={[]} />, false],
+    ] as const;
+    for (const [ui, live] of cases) {
+      const { container } = render(ui);
+      const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
+      const [left, middle, right, ...rest] = [...panel.children] as HTMLElement[];
+      expect(rest).toHaveLength(0);
+      // Equal side cells keep the middle centred, with or without a logo.
+      expect(left!.style.flex).toBe('1 1 0px');
+      expect(right!.style.flex).toBe('1 1 0px');
+      expect(left!.style.justifyContent).toBe('flex-start');
+      expect(right!.style.alignItems).toBe('flex-end');
+      if (live) expect(middle!.tagName.toLowerCase()).toBe('gmp-place-details-compact');
+      else expect(middle!.textContent).toContain('Your business');
+      for (const a of links(container)) expect(right!.contains(a)).toBe(true);
+      expect(left!.querySelector('img') !== null).toBe(panel.querySelector('img') !== null);
+      cleanup();
+    }
   });
 
   it('other layouts keep the full-width 180px buttons', () => {
