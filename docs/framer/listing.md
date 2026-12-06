@@ -44,7 +44,7 @@ Everything in Free, plus Google’s own Places boxes, styled with your brand:
 
 - **Compact card:** name, stars and review count, with the two review buttons underneath. Fits a sidebar or contact page.
 - **Compact strip:** like the minimal strip, with your category, price and whether you’re open now. No Google photo: your own logo goes in its place if you add one. Fits under a hero or above the footer.
-- **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it, all in one slim panel, under a small “Reviews from Google” line. Add your own logo if you like.
+- **Minimal strip:** just your name and Google rating (stars and review count), with no photo, category or hours, and the buttons beside it, all in one slim panel, under a small “Reviews from Google” line with Google’s G. Add your own logo if you like.
 - **Full box:** Google’s Place Details box with reviews, then the buttons. At most 400px wide; long reviews scroll inside.
 
 Every layout sits in a Floating panel (frosted, with a soft shadow) or a Flat one, your choice.

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { reviewsUrl, writeReviewUrl } from '../core/links.js';
 import type { SpotlightSettings } from '../core/settings.js';
 import { baseStyle, panelStyle } from './base.js';
+import { GoogleG, GooglePill } from './GoogleG.js';
 import { ReviewButtons } from './ReviewButtons.js';
 import type { LayoutProps } from './types.js';
 
@@ -53,7 +54,10 @@ function BadgeStrip({ s }: LayoutProps) {
     >
       <style>{FOCUS_CSS}</style>
       {s.badgeCount === 0 ? (
-        <span style={{ ...lineStyle(s), flex: TAKE_SPARE_ROOM }}>No Google reviews yet</span>
+        <span style={{ ...lineStyle(s), flex: TAKE_SPARE_ROOM, gap: '8px' }}>
+          <GoogleG />
+          No Google reviews yet
+        </span>
       ) : (
         <a
           className="rs-link"
@@ -65,7 +69,8 @@ function BadgeStrip({ s }: LayoutProps) {
         >
           <span style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>{rating}</span>
           <Stars s={s} />
-          <span style={{ opacity: 0.8 }}>{count(s.badgeCount)} on Google</span>
+          <span style={{ opacity: 0.8 }}>{`${count(s.badgeCount)} on `}</span>
+          <GooglePill />
         </a>
       )}
       <ReviewButtons s={s} inline />
@@ -90,7 +95,10 @@ export function ReviewBadge({ s }: LayoutProps) {
     return (
       <a className="rs-link" data-rs-panel={s.panel} href={writeReviewUrl(s.placeId)} target="_blank" rel="noopener" style={style}>
         <style>{FOCUS_CSS}</style>
-        <span>No Google reviews yet</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <GoogleG />
+          No Google reviews yet
+        </span>
         <span style={{ color: s.primaryColor, fontWeight: 500 }}>Leave the first ↗</span>
       </a>
     );
@@ -108,7 +116,9 @@ export function ReviewBadge({ s }: LayoutProps) {
       <style>{FOCUS_CSS}</style>
       <span style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>{rating}</span>
       <Stars s={s} />
-      <span style={{ opacity: 0.8 }}>{count(s.badgeCount)} on Google ↗</span>
+      <span style={{ opacity: 0.8 }}>{`${count(s.badgeCount)} on `}</span>
+      <GooglePill />
+      <span aria-hidden="true">↗</span>
     </a>
   );
 }

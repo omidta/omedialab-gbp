@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CONTENT_CONFIG, PLACE_DETAILS_COMPACT, PLACE_REQUEST } from '../core/elements.js';
 import { baseStyle, innerGmpStyle, panelStyle } from './base.js';
+import { GoogleG } from './GoogleG.js';
 import { ReviewButtons } from './ReviewButtons.js';
 import type { LayoutProps } from './types.js';
 import { useGmpError } from './useGmpError.js';
@@ -9,12 +10,14 @@ const Compact = PLACE_DETAILS_COMPACT;
 const Request = PLACE_REQUEST;
 const Config = CONTENT_CONFIG;
 
-/**
- * Says where the reviews come from, in plain text. No Google logo: Google's brand rules keep its marks to
- * the "Google Maps" attribution Google draws inside its own box.
- */
+/** Says where the reviews come from: Google's G, then "Reviews from Google". */
 export function SourceLine() {
-  return <span style={{ fontSize: '12px', opacity: 0.7, textAlign: 'center', whiteSpace: 'nowrap' }}>Reviews from Google</span>;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', whiteSpace: 'nowrap' }}>
+      <GoogleG size={14} />
+      <span style={{ opacity: 0.7 }}>Reviews from Google</span>
+    </span>
+  );
 }
 
 interface StripProps extends LayoutProps {

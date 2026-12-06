@@ -25,6 +25,15 @@ const s = normalizeSettings({
 
 afterEach(cleanup);
 
+/** Google's four-colour G, unchanged, hidden from screen readers (the text beside it says "Google"). */
+function expectGoogleG(el: HTMLElement) {
+  const svg = el.querySelector('svg');
+  expect(svg).not.toBeNull();
+  expect(svg!.getAttribute('aria-hidden')).toBe('true');
+  const fills = [...svg!.querySelectorAll('path')].map((p) => p.getAttribute('fill')).sort();
+  expect(fills).toEqual(['#34A853', '#4285F4', '#EA4335', '#FBBC05']);
+}
+
 function links(container: HTMLElement): HTMLAnchorElement[] {
   return [...container.querySelectorAll('a')];
 }
@@ -359,8 +368,7 @@ describe('layouts', () => {
     expect(panel.style.flexWrap).toBe('wrap');
   });
 
-  it('both strips say “Reviews from Google” in the panel, with or without buttons, live and in the preview', () => {
-    // Plain text, no Google logo: Google’s brand rules keep its marks to the attribution Google draws.
+  it('both strips say “Reviews from Google” with Google’s G in the panel, with or without buttons, live and in the preview', () => {
     const cases = [
       <MinimalStrip key="m" s={s} />,
       <CompactStrip key="c" s={s} />,
@@ -373,7 +381,24 @@ describe('layouts', () => {
       const panel = container.querySelector<HTMLElement>('[data-rs-panel]') ?? container.firstElementChild!;
       const label = [...panel.querySelectorAll<HTMLElement>('*')].find((el) => el.textContent === 'Reviews from Google');
       expect(label).toBeDefined();
-      expect(label!.querySelector('img, svg')).toBeNull();
+      expectGoogleG(label!);
+      cleanup();
+    }
+  });
+
+  it('the rating badge shows Google’s G beside the word Google, as a pill, with buttons, and with no reviews yet', () => {
+    const cases = [
+      <ReviewBadge key="pill" s={{ ...s, layout: 'badge', badgeRating: 4.6, badgeCount: 1843 }} />,
+      <ReviewBadge key="strip" s={{ ...s, layout: 'badge', badgeRating: 4.6, badgeCount: 1843, badgeButtons: true }} />,
+      <ReviewBadge key="none" s={{ ...s, layout: 'badge', badgeCount: 0 }} />,
+      <ReviewBadge key="none-strip" s={{ ...s, layout: 'badge', badgeCount: 0, badgeButtons: true }} />,
+    ];
+    for (const ui of cases) {
+      const { container } = render(ui);
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expectGoogleG(svg!.parentElement!);
+      expect(svg!.parentElement!.textContent).toContain('Google');
       cleanup();
     }
   });
