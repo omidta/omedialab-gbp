@@ -282,20 +282,22 @@ describe('layouts', () => {
     expect(panel.style.flexWrap).toBe('wrap');
   });
 
-  it('the minimal strip keeps its two buttons in one row, live and in the preview', () => {
-    const { container: live } = render(<MinimalStrip s={s} />);
-    const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
-    for (const c of [live, preview]) {
-      const [a, b] = links(c);
-      // Each button hugs its label instead of claiming 180px, and never breaks onto two lines.
+  it('the minimal strip stacks its two buttons at normal size beside Google’s box, live and in the preview', () => {
+    // Two 44px buttons and an 8px gap are about as tall as Google’s box, so the stack lines up with it
+    // without blowing the buttons up. Both are the same width, the widest label’s.
+    for (const ui of [<MinimalStrip key="live" s={s} />, <Preview key="preview" s={s} layout="minimalStrip" notes={[]} />]) {
+      const [a, b] = links(render(ui).container);
+      const group = a!.parentElement!;
+      expect(group.style.flexDirection).toBe('column');
+      expect(group.style.justifyContent).toBe('center');
+      expect(group.style.gap).toBe('8px');
       for (const link of [a!, b!]) {
-        expect(link.style.flex).toBe('1 1 auto');
+        expect(link.style.flex).toBe('0 0 auto'); // flex: none, as jsdom reports it
+        expect(link.style.minHeight).toBe('44px');
         expect(link.style.whiteSpace).toBe('nowrap');
-        // Tighter sides so both fit in one row on a 390px phone (about 287px for the pair).
-        expect(link.style.padding).toBe('10px 14px');
       }
-      // The group is as wide as both buttons, so they sit side by side; it moves under Google's box when space runs out.
-      expect(a!.parentElement!.parentElement!.style.flex).toBe('0 1 auto');
+      expect(group.parentElement!.style.flex).toBe('0 1 auto');
+      cleanup();
     }
   });
 
@@ -313,20 +315,6 @@ describe('layouts', () => {
 
     const { container: preview } = render(<Preview s={s} layout="minimalStrip" notes={[]} />);
     expect(preview.querySelector<HTMLElement>('[data-rs-panel]')!.style.justifyContent).toBe('space-between');
-  });
-
-  it('the minimal strip buttons stretch to the height of Google’s box, live and in the preview', () => {
-    // The row stretches its items, so the buttons share the top and bottom edges of Google's box.
-    // On a wrapped (phone) row the buttons sit on their own line and keep their normal height.
-    for (const container of [
-      render(<MinimalStrip s={s} />).container,
-      render(<Preview s={s} layout="minimalStrip" notes={[]} />).container,
-    ]) {
-      const panel = container.querySelector<HTMLElement>('[data-rs-panel]')!;
-      expect(panel.style.alignItems).toBe('stretch');
-      const group = links(container)[0]!.parentElement!.parentElement!;
-      expect(group.style.display).toBe('flex');
-    }
   });
 
   it('other layouts keep the full-width 180px buttons', () => {

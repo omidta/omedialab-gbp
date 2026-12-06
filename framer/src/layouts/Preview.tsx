@@ -144,7 +144,7 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
           </div>
           {s.showButtons && (
             <div style={{ flex: '0 1 auto', display: 'flex' }}>
-              <ReviewButtons s={s} inline />
+              <ReviewButtons s={s} stacked />
             </div>
           )}
         </div>
