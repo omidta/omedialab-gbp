@@ -17,9 +17,6 @@ declare module 'react' {
       'gmp-place-standard-content': GmpProps;
       'gmp-place-content-config': GmpProps;
       'gmp-place-rating': GmpProps;
-      'gmp-place-type': GmpProps;
-      'gmp-place-price': GmpProps;
-      'gmp-place-open-now-status': GmpProps;
     }
   }
 }

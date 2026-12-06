@@ -59,10 +59,8 @@ describe('Framer entries', () => {
     expect(loadPlaces).not.toHaveBeenCalled();
   });
 
-  it('Pro entry offers all seven layouts', () => {
-    expect(layoutOptions(ReviewSpotlightPro)).toEqual([
-      'map', 'buttons', 'badge', 'compactCard', 'compactStrip', 'minimalStrip', 'fullBox',
-    ]);
+  it('Pro entry offers all five layouts, with no strips', () => {
+    expect(layoutOptions(ReviewSpotlightPro)).toEqual(['map', 'buttons', 'badge', 'compactCard', 'fullBox']);
   });
 
   it('Free renders the badge on the live site without a key and without loading Google', () => {
@@ -71,13 +69,8 @@ describe('Framer entries', () => {
     expect(loadPlaces).not.toHaveBeenCalled();
   });
 
-  it('Pro has a Logo image control shown only for the two strips; Free has none', () => {
-    const logo = registeredControls.get(ReviewSpotlightPro)!.logo as { type: string; hidden: (p: object) => boolean };
-    expect(logo.type).toBe('responsiveimage');
-    expect(logo.hidden({ layout: 'minimalStrip' })).toBe(false);
-    expect(logo.hidden({ layout: 'compactStrip' })).toBe(false);
-    expect(logo.hidden({ layout: 'compactCard' })).toBe(true);
-    expect(logo.hidden({})).toBe(true);
+  it('neither entry has a Logo control: it went with the strips', () => {
+    expect(registeredControls.get(ReviewSpotlightPro)).not.toHaveProperty('logo');
     expect(registeredControls.get(ReviewSpotlightFree)).not.toHaveProperty('logo');
   });
 

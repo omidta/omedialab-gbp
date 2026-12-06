@@ -4,7 +4,6 @@ import { baseStyle, panelStyle } from './base.js';
 import { FULL_BOX_MAX_WIDTH } from './FullBox.js';
 import { ReviewBadge } from './ReviewBadge.js';
 import { ReviewButtons } from './ReviewButtons.js';
-import { SIDE_CELL, SourceLine } from './Strip.js';
 
 // Shown in the Framer editor canvas and Preview window. Draws the chosen layout with neutral
 // placeholder data, so buyers see their colours, font and corners without loading Google, and no
@@ -108,10 +107,6 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
           {buttons}
         </div>
       );
-    case 'compactStrip':
-      return <StripDrawing s={s} box={box} panel={panel} meta />;
-    case 'minimalStrip':
-      return <StripDrawing s={s} box={box} panel={panel} />;
     case 'fullBox':
       return (
         <div
@@ -135,39 +130,6 @@ function Drawing({ s, layout }: { s: SpotlightSettings; layout: Layout }) {
         </div>
       );
   }
-}
-
-/** Both strips, as the live ones lay out: logo on the left, name and rating in the centre (plus type and hours for the compact strip), stacked buttons on the right. */
-function StripDrawing({ s, box, panel, meta = false }: { s: SpotlightSettings; box: CSSProperties; panel: object; meta?: boolean }) {
-  return (
-    <div
-      {...panel}
-      style={{
-        ...box,
-        padding: '12px 16px',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'stretch',
-        gap: '12px',
-      }}
-    >
-      <div style={{ ...SIDE_CELL, justifyContent: 'flex-start', alignItems: 'center' }}>
-        {s.logo?.src && (
-          <img src={s.logo.src} alt={s.logo.alt ?? ''} style={{ height: 40, width: 'auto', maxWidth: 88, objectFit: 'contain' }} />
-        )}
-      </div>
-      <div style={{ flex: '0 1 auto', alignSelf: 'center' }}>
-        <Name size={17} />
-        <Rating />
-        {meta && <Meta />}
-        <Attribution />
-      </div>
-      <div style={{ ...SIDE_CELL, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end', gap: '6px' }}>
-        <SourceLine />
-        {s.showButtons && <ReviewButtons s={s} stacked />}
-      </div>
-    </div>
-  );
 }
 
 function Name({ size }: { size: number }) {

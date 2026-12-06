@@ -9,7 +9,7 @@ import { PRO_RENDERERS } from './renderersPro.js';
 import { ReviewSpotlight } from './ReviewSpotlight.js';
 
 /**
- * Review Spotlight Pro, for Google reviews. Everything in Free, plus Google’s compact card, strips and full reviews box. Needs a licence key.
+ * Review Spotlight Pro, for Google reviews. Everything in Free, plus Google’s compact card and full reviews box. Needs a licence key.
  *
  * @framerSupportedLayoutWidth any-prefer-fixed
  * @framerSupportedLayoutHeight auto
