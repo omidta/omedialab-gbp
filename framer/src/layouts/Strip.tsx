@@ -9,6 +9,14 @@ const Compact = PLACE_DETAILS_COMPACT;
 const Request = PLACE_REQUEST;
 const Config = CONTENT_CONFIG;
 
+/**
+ * Says where the reviews come from, in plain text. No Google logo: Google's brand rules keep its marks to
+ * the "Google Maps" attribution Google draws inside its own box.
+ */
+export function SourceLine() {
+  return <span style={{ fontSize: '12px', opacity: 0.7, textAlign: 'center', whiteSpace: 'nowrap' }}>Reviews from Google</span>;
+}
+
 interface StripProps extends LayoutProps {
   /**
    * Google's box has no natural width, and Google puts its "open in Maps" icon at the box's right edge.
@@ -63,11 +71,10 @@ export function Strip({ s, onError, boxWidth, children }: StripProps) {
           <Config>{children}</Config>
         </Compact>
       </div>
-      {s.showButtons && (
-        <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex' }}>
-          <ReviewButtons s={s} stacked />
-        </div>
-      )}
+      <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '6px' }}>
+        <SourceLine />
+        {s.showButtons && <ReviewButtons s={s} stacked />}
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { baseStyle, panelStyle } from './base.js';
 import { FULL_BOX_MAX_WIDTH } from './FullBox.js';
 import { ReviewBadge } from './ReviewBadge.js';
 import { ReviewButtons } from './ReviewButtons.js';
+import { SourceLine } from './Strip.js';
 
 // Shown in the Framer editor canvas and Preview window. Draws the chosen layout with neutral
 // placeholder data, so buyers see their colours, font and corners without loading Google, and no
@@ -162,11 +163,10 @@ function StripDrawing({ s, box, panel, meta = false }: { s: SpotlightSettings; b
           <Attribution />
         </div>
       </div>
-      {s.showButtons && (
-        <div style={{ flex: '0 1 auto', display: 'flex' }}>
-          <ReviewButtons s={s} stacked />
-        </div>
-      )}
+      <div style={{ flex: '0 1 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '6px' }}>
+        <SourceLine />
+        {s.showButtons && <ReviewButtons s={s} stacked />}
+      </div>
     </div>
   );
 }

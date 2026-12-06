@@ -359,6 +359,25 @@ describe('layouts', () => {
     expect(panel.style.flexWrap).toBe('wrap');
   });
 
+  it('both strips say “Reviews from Google” in the panel, with or without buttons, live and in the preview', () => {
+    // Plain text, no Google logo: Google’s brand rules keep its marks to the attribution Google draws.
+    const cases = [
+      <MinimalStrip key="m" s={s} />,
+      <CompactStrip key="c" s={s} />,
+      <MinimalStrip key="m-off" s={{ ...s, showButtons: false }} />,
+      <Preview key="pm" s={s} layout="minimalStrip" notes={[]} />,
+      <Preview key="pc" s={s} layout="compactStrip" notes={[]} />,
+    ];
+    for (const ui of cases) {
+      const { container } = render(ui);
+      const panel = container.querySelector<HTMLElement>('[data-rs-panel]') ?? container.firstElementChild!;
+      const label = [...panel.querySelectorAll<HTMLElement>('*')].find((el) => el.textContent === 'Reviews from Google');
+      expect(label).toBeDefined();
+      expect(label!.querySelector('img, svg')).toBeNull();
+      cleanup();
+    }
+  });
+
   it('the minimal strip stacks its two buttons at normal size beside Google’s box, live and in the preview', () => {
     // Two 44px buttons and an 8px gap are about as tall as Google’s box, so the stack lines up with it
     // without blowing the buttons up. Both are the same width, the widest label’s.
