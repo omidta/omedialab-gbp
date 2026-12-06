@@ -26,6 +26,7 @@ describe('settings', () => {
       mapHeight: 320,
       badgeRating: 0,
       badgeCount: 0,
+      badgeButtons: false,
       panel: 'floating',
     });
   });

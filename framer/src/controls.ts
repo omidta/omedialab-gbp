@@ -93,6 +93,13 @@ export function controlsFor(allowed: readonly Layout[]): Record<string, unknown>
     defaultValue: DEFAULTS.badgeCount,
     hidden: notBadge,
   };
+  controls.badgeButtons = {
+    type: ControlType.Boolean,
+    title: 'Buttons',
+    defaultValue: DEFAULTS.badgeButtons,
+    description: 'Adds “Leave a review” and “See all reviews” beside the rating, in one line.',
+    hidden: notBadge,
+  };
   controls.mapHeight = {
     type: ControlType.Number,
     title: 'Map height',

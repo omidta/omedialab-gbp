@@ -42,6 +42,23 @@ describe('Framer entries', () => {
     }
   });
 
+  it('both tiers have a Buttons switch for the badge, off by default, shown only for the badge', () => {
+    for (const C of [ReviewSpotlightFree, ReviewSpotlightPro]) {
+      const c = (registeredControls.get(C) as Record<string, { type: string; title: string; defaultValue: unknown; hidden: (p: object) => boolean }>).badgeButtons!;
+      expect(c.type).toBe('boolean');
+      expect(c.title).toBe('Buttons');
+      expect(c.defaultValue).toBe(false);
+      expect(c.hidden({ layout: 'badge' })).toBe(false);
+      expect(c.hidden({ layout: 'map' })).toBe(true);
+    }
+  });
+
+  it('Free renders the one-line badge strip, rating and both buttons, when the switch is on', () => {
+    const { container } = render(<ReviewSpotlightFree placeId={PLACE} layout="badge" badgeRating={4.9} badgeCount={87} badgeButtons />);
+    expect(container.querySelectorAll('a')).toHaveLength(3);
+    expect(loadPlaces).not.toHaveBeenCalled();
+  });
+
   it('Pro entry offers all seven layouts', () => {
     expect(layoutOptions(ReviewSpotlightPro)).toEqual([
       'map', 'buttons', 'badge', 'compactCard', 'compactStrip', 'minimalStrip', 'fullBox',

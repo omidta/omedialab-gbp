@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { reviewsUrl, writeReviewUrl } from '../core/links.js';
 import type { SpotlightSettings } from '../core/settings.js';
 import { baseStyle, panelStyle } from './base.js';
+import { ReviewButtons } from './ReviewButtons.js';
 import type { LayoutProps } from './types.js';
 
 // No API: shows the rating and count the buyer typed in, and links to their Google reviews.
@@ -13,22 +14,73 @@ const EMPTY_STAR = '#C9D1D1';
 const STAR_GOLD = '#FBBC04';
 const count = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'review' : 'reviews'}`;
 
-export function ReviewBadge({ s }: LayoutProps) {
-  const none = s.badgeCount === 0;
-  const rating = s.badgeRating.toFixed(1);
-  const style = {
-    ...baseStyle(s),
-    width: 'auto',
+/** The rating, stars and count on one line, without a panel of its own. */
+const lineStyle = (s: SpotlightSettings) =>
+  ({
     display: 'inline-flex',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: '10px',
     minHeight: '44px',
-    padding: '10px 16px',
-    ...panelStyle(s),
+    color: 'inherit',
     textDecoration: 'none',
     fontSize: '15px',
     ['--rs-focus' as string]: s.primaryColor,
+  }) as CSSProperties;
+
+/**
+ * With the Buttons switch on: one slim panel, the rating on the left and "Leave a review" and
+ * "See all reviews" on the right. The row wraps on narrow screens, keeping both in the same panel.
+ */
+function BadgeStrip({ s }: LayoutProps) {
+  const rating = s.badgeRating.toFixed(1);
+  return (
+    <div
+      data-rs-panel={s.panel}
+      style={{
+        ...baseStyle(s),
+        ...panelStyle(s),
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+        padding: '8px 8px 8px 16px',
+      }}
+    >
+      <style>{FOCUS_CSS}</style>
+      {s.badgeCount === 0 ? (
+        <span style={lineStyle(s)}>No Google reviews yet</span>
+      ) : (
+        <a
+          className="rs-link"
+          href={reviewsUrl(s.placeId)}
+          target="_blank"
+          rel="noopener"
+          aria-label={`Rated ${rating} out of 5 from ${count(s.badgeCount)} on Google`}
+          style={lineStyle(s)}
+        >
+          <span style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>{rating}</span>
+          <Stars s={s} />
+          <span style={{ opacity: 0.8 }}>{count(s.badgeCount)} on Google</span>
+        </a>
+      )}
+      <ReviewButtons s={s} inline />
+    </div>
+  );
+}
+
+export function ReviewBadge({ s }: LayoutProps) {
+  if (s.badgeButtons) return <BadgeStrip s={s} />;
+  const none = s.badgeCount === 0;
+  const rating = s.badgeRating.toFixed(1);
+  const style = {
+    ...baseStyle(s),
+    ...lineStyle(s),
+    width: 'auto',
+    padding: '10px 16px',
+    ...panelStyle(s),
+    color: s.textColor,
   } as CSSProperties;
 
   if (none) {

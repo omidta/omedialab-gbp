@@ -115,6 +115,41 @@ describe('layouts', () => {
     expect(none.querySelector('[data-stars-fill]')).toBeNull();
   });
 
+  it('ReviewBadge with buttons is one line: rating on the left, both buttons on the right, in one panel', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 4.8, badgeCount: 120, badgeButtons: true }} />);
+    const panels = container.querySelectorAll<HTMLElement>('[data-rs-panel]');
+    expect(panels).toHaveLength(1);
+    const panel = panels[0]!;
+    expect(panel.tagName).toBe('DIV');
+    expect(panel.style.display).toBe('flex');
+    expect(panel.style.flexWrap).toBe('wrap');
+    expect(panel.style.alignItems).toBe('center');
+    expect(panel.style.justifyContent).toBe('space-between');
+    expect(panel.style.gap).toBe('12px');
+    const [rating, leave, all] = links(container);
+    expect(rating!.getAttribute('aria-label')).toBe('Rated 4.8 out of 5 from 120 reviews on Google');
+    expect(leave!.href).toContain('/writereview');
+    expect(all!.href).toContain('/reviews');
+    for (const b of [leave!, all!]) {
+      // Sized to their labels and kept on one line, so the pair sits beside the rating.
+      expect(b.style.whiteSpace).toBe('nowrap');
+      expect(b.style.flex).toBe('0 0 auto');
+    }
+  });
+
+  it('ReviewBadge with buttons and no reviews says so in plain text and lets the buttons ask', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 0, badgeCount: 0, badgeButtons: true }} />);
+    expect(container.textContent).toContain('No Google reviews yet');
+    expect(container.textContent).not.toContain('Leave the first');
+    expect(links(container)).toHaveLength(2);
+  });
+
+  it('ReviewBadge without the switch stays a single small link', () => {
+    const { container } = render(<ReviewBadge s={{ ...s, badgeRating: 4.8, badgeCount: 120 }} />);
+    expect(links(container)).toHaveLength(1);
+    expect(container.querySelector('[data-rs-panel]')!.tagName).toBe('A');
+  });
+
   it('MapEmbed renders an iframe with embedUrl, loading lazy, a title, and the chosen height, border and radius', () => {
     const { container } = render(<MapEmbed s={s} />);
     const frame = container.querySelector('iframe')!;

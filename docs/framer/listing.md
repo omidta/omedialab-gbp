@@ -16,7 +16,7 @@ Most people check a business’s Google rating before they get in touch. Review 
 
 - **Map layout:** Google’s map card with your stars and review count, inside a frame in your colours and corners. The Maps Embed API it uses has no charge and no limit.
 - **Buttons layout:** “Leave a review” (the main button) and “See all reviews”, linking straight to your Google page. These need only your place ID, not even a key.
-- **Rating badge (no API):** your stars, rating and review count in one link to your Google reviews. You type the rating and count from your listing, so it needs no key and no Google Cloud account; update the numbers when they change.
+- **Rating badge (no API):** your stars, rating and review count in one link to your Google reviews. You type the rating and count from your listing, so it needs no key and no Google Cloud account; update the numbers when they change. Turn on **Buttons** to add “Leave a review” and “See all reviews” beside it, in one slim line.
 - Your font, colours and corner radius come from Framer’s panel.
 - **Panel:** Floating (frosted, see-through, soft shadow) or Flat (solid with a thin border).
 - One layout per instance. For a map with buttons underneath, place two instances: one Map, one Buttons.

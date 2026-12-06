@@ -33,6 +33,8 @@ export interface SpotlightSettings {
   /** Badge layout: the rating and review count the buyer copies from their Google listing (no API). */
   badgeRating: number;
   badgeCount: number;
+  /** Badge layout: show the two buttons beside the rating, in one slim panel. */
+  badgeButtons: boolean;
   /** Pro: the Polar licence key from the buyer's purchase. */
   licenceKey: string;
   panel: Panel;
@@ -51,6 +53,7 @@ export const DEFAULTS: Omit<SpotlightSettings, 'apiKey' | 'placeId' | 'licenceKe
   mapHeight: 320,
   badgeRating: 0,
   badgeCount: 0,
+  badgeButtons: false,
   panel: 'floating',
 };
 
@@ -71,6 +74,7 @@ export function normalizeSettings(input: Partial<SpotlightSettings>): SpotlightS
     leaveLabel: label(input.leaveLabel, DEFAULTS.leaveLabel),
     badgeRating: Math.round(Math.min(5, Math.max(0, finite(input.badgeRating))) * 10) / 10,
     badgeCount: Math.max(0, Math.floor(finite(input.badgeCount))),
+    badgeButtons: input.badgeButtons === true,
     panel: input.panel === 'flat' ? 'flat' : 'floating',
   };
 }

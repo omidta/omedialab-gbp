@@ -13,18 +13,20 @@ const NEW_TAB = <span aria-hidden="true" style={{ marginLeft: '6px', fontSize: '
  * quieter second choice, outlined. Google's rating above them is what builds the trust.
  * `stacked` puts the pair in a column at their normal 44px height, both as wide as the longer label:
  * about as tall as Google's compact box, so it sits beside it in a slim strip.
+ * `inline` puts the pair side by side, each as wide as its label, beside other content on one line.
  */
-export function ReviewButtons({ s, stacked = false }: LayoutProps & { stacked?: boolean }) {
+export function ReviewButtons({ s, stacked = false, inline = false }: LayoutProps & { stacked?: boolean; inline?: boolean }) {
   const radius = `${Math.min(s.radius, 8)}px`;
+  const sized = stacked || inline;
   const common: CSSProperties = {
-    flex: stacked ? 'none' : '1 1 180px',
-    ...(stacked ? { whiteSpace: 'nowrap' } : {}),
+    flex: sized ? 'none' : '1 1 180px',
+    ...(sized ? { whiteSpace: 'nowrap' } : {}),
     minHeight: '44px',
     boxSizing: 'border-box',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: stacked ? '10px 16px' : '12px 18px',
+    padding: sized ? '10px 16px' : '12px 18px',
     borderRadius: radius,
     fontWeight: 500,
     fontSize: '15px',
@@ -38,7 +40,7 @@ export function ReviewButtons({ s, stacked = false }: LayoutProps & { stacked?: 
           display: 'flex',
           ...(stacked
             ? { flexDirection: 'column', justifyContent: 'center', gap: '8px' }
-            : { flexWrap: 'wrap', gap: '10px' }),
+            : { flexWrap: 'wrap', gap: inline ? '8px' : '10px' }),
           ['--rs-focus' as string]: s.primaryColor,
         } as CSSProperties
       }
