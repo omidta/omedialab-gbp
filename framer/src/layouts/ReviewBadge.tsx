@@ -28,6 +28,9 @@ const lineStyle = (s: SpotlightSettings) =>
     ['--rs-focus' as string]: s.primaryColor,
   }) as CSSProperties;
 
+/** The rating grows far faster than the buttons, so beside it they keep their label's size. */
+const TAKE_SPARE_ROOM = '1000 1 auto';
+
 /**
  * With the Buttons switch on: one slim panel, the rating on the left and "Leave a review" and
  * "See all reviews" on the right. The row wraps on narrow screens, keeping both in the same panel.
@@ -50,7 +53,7 @@ function BadgeStrip({ s }: LayoutProps) {
     >
       <style>{FOCUS_CSS}</style>
       {s.badgeCount === 0 ? (
-        <span style={lineStyle(s)}>No Google reviews yet</span>
+        <span style={{ ...lineStyle(s), flex: TAKE_SPARE_ROOM }}>No Google reviews yet</span>
       ) : (
         <a
           className="rs-link"
@@ -58,7 +61,7 @@ function BadgeStrip({ s }: LayoutProps) {
           target="_blank"
           rel="noopener"
           aria-label={`Rated ${rating} out of 5 from ${count(s.badgeCount)} on Google`}
-          style={lineStyle(s)}
+          style={{ ...lineStyle(s), flex: TAKE_SPARE_ROOM }}
         >
           <span style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>{rating}</span>
           <Stars s={s} />

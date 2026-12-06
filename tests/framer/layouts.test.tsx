@@ -130,10 +130,13 @@ describe('layouts', () => {
     expect(rating!.getAttribute('aria-label')).toBe('Rated 4.8 out of 5 from 120 reviews on Google');
     expect(leave!.href).toContain('/writereview');
     expect(all!.href).toContain('/reviews');
+    // The rating takes the spare room, so beside it the buttons stay their label's size; once they wrap onto
+    // their own line (phones), the group and both buttons grow to fill it evenly.
+    expect(rating!.style.flex).toBe('1000 1 auto');
+    expect(leave!.parentElement!.style.flex).toBe('1 1 auto');
     for (const b of [leave!, all!]) {
-      // Sized to their labels and kept on one line, so the pair sits beside the rating.
       expect(b.style.whiteSpace).toBe('nowrap');
-      expect(b.style.flex).toBe('0 0 auto');
+      expect(b.style.flex).toBe('1 0 auto');
     }
   });
 
